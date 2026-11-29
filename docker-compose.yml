@@ -225,7 +225,7 @@ services:
       - VPN_TYPE=wireguard
       - WIREGUARD_PRIVATE_KEY=${VPN_WIREGUARD_PRIVATE_KEY:-}
       - WIREGUARD_ADDRESSES=${VPN_WIREGUARD_ADDRESSES:-}
-      - SERVER_CITIES=${VPN_SERVER_CITIES:-Montreal}
+      - SERVER_CITIES=${VPN_SERVER_CITIES:-Amsterdam}
       - HTTPPROXY=on
       - HTTPPROXY_LOG=off
       - DOT=off

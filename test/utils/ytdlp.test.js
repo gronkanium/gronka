@@ -326,6 +326,12 @@ describe('ytdlp utilities', () => {
       assert.strictEqual(code('HTTP Error 403', 'https://youtu.be/x'), 'YTDLP_UNKNOWN');
     });
 
+    test('a video the site is still processing says to try again soon', () => {
+      const line =
+        'ERROR: [Streamable] x8nhxg: This video is currently unavailable. It may still be uploading or processing.';
+      assert.strictEqual(code(line, 'https://streamable.com/x8nhxg'), 'CLIP_NOT_PUBLISHED');
+    });
+
     test('a region block is named, not retried as unknown', () => {
       for (const line of [
         'ERROR: [youtube] vpt03mcP_ak: The uploader has not made this video available in your country',

@@ -247,6 +247,7 @@ const FAILURES = [
   [/unable to download video data: HTTP Error 404/, regionCopyMissing],
   // Medal answers 403 until a fresh clip finishes publishing, usually within a minute.
   [/HTTP Error 403/, url => hostIn(url, siteHosts('medal')) && notPublishedYet()],
+  [/may still be uploading or processing/, () => notPublishedYet()],
   // A 404 from an API can be the site moving it; a 410 is the post gone either way.
   [
     /Unable to download (webpage: HTTP Error (404|410)|JSON metadata: HTTP Error 410)/,

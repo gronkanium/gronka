@@ -37,6 +37,7 @@ import {
 import {
   isDirectMediaUrl,
   downloadDirectMedia,
+  clipDirectVideo,
   parseTenorUrl,
   TENOR_VIEW_URL,
 } from '../utils/file-downloader.js';
@@ -140,7 +141,11 @@ export const ENGINES = {
   direct: {
     name: 'direct file',
     extract: (url, ctx) =>
-      downloadDirectMedia(url, ctx.client, { userAgent: booruCdnUserAgent(url) }),
+      downloadDirectMedia(url, ctx.client, { userAgent: booruCdnUserAgent(url) }).catch(error => {
+        const trimming = (ctx.startTime ?? null) !== null || (ctx.duration ?? null) !== null;
+        if (error.code !== 'TOO_LARGE' || !trimming) throw error;
+        return clipDirectVideo(url, ctx);
+      }),
     streams: true,
   },
 };

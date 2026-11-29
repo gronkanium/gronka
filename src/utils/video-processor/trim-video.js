@@ -5,6 +5,7 @@ import {
   validateNumericParameter,
   checkFFmpegInstalled,
   FFMPEG_INPUT_GUARD,
+  FFMPEG_URL_INPUT_GUARD,
   runFfmpeg,
 } from './utils.js';
 
@@ -36,9 +37,8 @@ export async function trimVideo(inputPath, outputPath, options = {}) {
     `Starting video trim: ${inputPath} -> ${outputPath} (startTime: ${startTime}, duration: ${duration})`
   );
 
-  // Validate input file exists
   try {
-    await fs.access(inputPath);
+    if (!options.remote) await fs.access(inputPath);
   } catch {
     logger.error(`Input video file not found: ${inputPath}`);
     throw new Error(`Input video file not found: ${inputPath}`);
@@ -56,7 +56,7 @@ export async function trimVideo(inputPath, outputPath, options = {}) {
   await fs.mkdir(outputDir, { recursive: true });
 
   // Re-encode, not -c copy: stream copy cuts only at keyframes and can leave an unplayable file.
-  const inputOptions = [...FFMPEG_INPUT_GUARD];
+  const inputOptions = [...(options.remote ? FFMPEG_URL_INPUT_GUARD : FFMPEG_INPUT_GUARD)];
   if (startTime !== null) {
     inputOptions.push('-ss', `${startTime}`);
   }

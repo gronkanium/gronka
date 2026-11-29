@@ -6,11 +6,20 @@ import { ValidationError } from '../errors.js';
 const execAsync = promisify(execFile);
 
 // Untrusted input: without this, ffmpeg sniffs a text file as a concat/hls playlist and opens what it names.
+const INPUT_FORMATS =
+  'mov,matroska,avi,flv,mpegts,gif,apng,image2,png_pipe,jpeg_pipe,webp_pipe,bmp_pipe,gif_pipe,mp3,ogg,wav,flac';
 export const FFMPEG_INPUT_GUARD = [
   '-protocol_whitelist',
   'file',
   '-format_whitelist',
-  'mov,matroska,avi,flv,mpegts,gif,apng,image2,png_pipe,jpeg_pipe,webp_pipe,bmp_pipe,gif_pipe,mp3,ogg,wav,flac',
+  INPUT_FORMATS,
+];
+// Only for a link the SSRF guard already passed; the container's egress fence covers its redirects.
+export const FFMPEG_URL_INPUT_GUARD = [
+  '-protocol_whitelist',
+  'http,https,tls,tcp',
+  '-format_whitelist',
+  INPUT_FORMATS,
 ];
 
 // Measured best size for quality on real clips; error diffusion only redraws each frame's changed rectangle.

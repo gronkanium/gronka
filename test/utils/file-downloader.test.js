@@ -6,6 +6,7 @@ import {
   isMediaResponse,
   downloadDirectMedia,
   downloadFileFromUrl,
+  clipDirectVideo,
 } from '../../src/utils/file-downloader.js';
 import axios from 'axios';
 import { Readable } from 'node:stream';
@@ -13,6 +14,10 @@ import { withJobDir } from '../../src/utils/media-file.js';
 import { ENGINES } from '../../src/core/sources.js';
 import { setSetting } from '../../src/utils/database/settings-pg.js';
 import { SETTINGS } from '../../src/utils/settings.js';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 describe('source-specific file downloads', () => {
   test('Rule34 CDN files use the site referer and retain guarded requests', async () => {
@@ -224,6 +229,49 @@ describe('file downloader utilities', () => {
       } finally {
         axios.get = originalGet;
         await setSetting('max_video_size_mb', SETTINGS.max_video_size_mb.default);
+      }
+    });
+
+    test('a clip of a file over the cap is cut from the link instead of refused', async () => {
+      const originalGet = axios.get;
+      axios.get = throwMaxContentLength;
+      try {
+        const error = await withJobDir(() =>
+          ENGINES.direct.extract('https://files.invalid/episode.mp4', {
+            startTime: 2,
+            duration: 2,
+          })
+        ).catch(caught => caught);
+        assert.strictEqual(error.message, 'could not cut that part out of this file.');
+        assert.match(String(error.cause?.message), /trimming failed/i);
+      } finally {
+        axios.get = originalGet;
+      }
+    });
+
+    test('the clip reads only the asked-for part of the link', async () => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), 'clip-'));
+      const source = path.join(dir, 'episode.mp4');
+      execFileSync('ffmpeg', [
+        ...['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=d=6:s=64x64:r=10'],
+        ...['-pix_fmt', 'yuv420p', source],
+      ]);
+      const server = Bun.serve({ port: 0, fetch: () => new Response(Bun.file(source)) });
+      try {
+        const url = `http://127.0.0.1:${server.port}/episode.mp4`;
+        const file = await withJobDir(async () => {
+          const clip = await clipDirectVideo(url, { startTime: 2, duration: 2 });
+          const seconds = execFileSync('ffprobe', [
+            ...['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', clip.path],
+          ]);
+          return { ...clip, seconds: Number(String(seconds).trim()) };
+        });
+        assert.ok(file.trimmed);
+        assert.strictEqual(file.filename, 'episode.mp4');
+        assert.ok(Math.abs(file.seconds - 2) < 0.5, `clip is ${file.seconds}s`);
+      } finally {
+        server.stop(true);
+        rmSync(dir, { recursive: true, force: true });
       }
     });
 

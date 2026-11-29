@@ -5,7 +5,16 @@ import { validateUrl } from './validation.js';
 import { ValidationError, NetworkError, withCause, describeCause, timedOut } from './errors.js';
 import { isDiscordCdnUrl, getRefreshedAttachmentURL, getRequestHeaders } from './discord-cdn.js';
 import { sanitizeFilename } from './validation.js';
-import { fetchToFile, withExtension, extensionForType, dispositionName } from './media-file.js';
+import {
+  fetchToFile,
+  withExtension,
+  extensionForType,
+  dispositionName,
+  tempPath,
+  fromPath,
+} from './media-file.js';
+import { maxDownloadBytes, tooLarge } from './size-limit.js';
+import { trimVideo } from './video-processor/trim-video.js';
 import {
   BLOCKED_DESTINATION_MESSAGE,
   isSsrfBlockedError,
@@ -106,6 +115,21 @@ export async function downloadDirectMedia(url, client = null, options = {}) {
     );
   }
   return fileData;
+}
+
+// A file over the limit whole can still give a clip: ffmpeg reads only that part of the link.
+export async function clipDirectVideo(url, { startTime = null, duration = null }) {
+  const output = await tempPath('.mp4');
+  try {
+    await trimVideo(url, output, { startTime, duration, remote: true });
+  } catch (error) {
+    throw withCause(new NetworkError('could not cut that part out of this file.'), error);
+  }
+  const name = sanitizeFilename(path.parse(new URL(url).pathname).name) || 'clip';
+  const file = await fromPath(output, { contentType: 'video/mp4', filename: `${name}.mp4` });
+  const maxSize = await maxDownloadBytes();
+  if (file.size > maxSize) throw tooLarge(maxSize, `clip is ${file.size} bytes`);
+  return { ...file, trimmed: true };
 }
 
 export function getDirectMediaHeaders(url) {

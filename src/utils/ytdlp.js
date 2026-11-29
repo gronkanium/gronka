@@ -400,10 +400,22 @@ function executeYtdlp(
     // --max-filesize can't bound section downloads or streams of unknown size; the disk can.
     // Twice the limit leaves room for the video and audio parts beside their merge.
     let overSize = false;
-    const stopWatch = watchDirSize(outputDir, maxSize * 2, () => {
-      overSize = true;
-      killTree();
-    });
+    let stalled = false;
+    // Only sections: aria2c preallocates whole files, so a healthy download can look idle.
+    const sections = startTime !== null || duration !== null;
+    const stopWatch = watchDirSize(
+      outputDir,
+      maxSize * 2,
+      () => {
+        overSize = true;
+        killTree();
+      },
+      sections &&
+        (() => {
+          stalled = true;
+          killTree();
+        })
+    );
 
     const timeoutId = setTimeout(() => {
       stopWatch();
@@ -420,6 +432,10 @@ function executeYtdlp(
 
       if (overSize) {
         rejectWith(tooLarge(maxSize), `stopped at over ${maxSize * 2} bytes on disk`);
+        return;
+      }
+      if (stalled) {
+        reject(timedOut('yt-dlp: the clip download stopped writing for 3 minutes'));
         return;
       }
 

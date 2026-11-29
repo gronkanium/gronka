@@ -131,6 +131,36 @@ if (!mocksSupported) {
       assert.strictEqual(error.name, 'ValidationError');
       assert.match(error.cause.message, /on disk/);
     });
+
+    test('stops a clip download that stops writing, then fetches the whole video', async () => {
+      const realNow = Date.now;
+      let offset = 0;
+      Date.now = () => realNow() + offset;
+      let killed = false;
+      const stuck = (child, outputDir) => {
+        child.kill = () => {
+          killed = true;
+          child.emit('close', null);
+        };
+        fsSync.writeFileSync(path.join(outputDir, 'clip.mp4.part'), Buffer.alloc(100, 1));
+        setTimeout(() => (offset = 4 * 60 * 1000), 2500);
+      };
+      spawnCallLog = [];
+      spawnBehaviors = [stuck, rateLimitFailure];
+      try {
+        await downloadWithYtdlp('https://youtu.be/stuck', {
+          maxSize: Infinity,
+          startTime: 85,
+          duration: 7,
+        }).catch(() => {});
+      } finally {
+        Date.now = realNow;
+      }
+      assert.ok(killed, 'the stalled clip download should have been killed');
+      assert.strictEqual(spawnCallLog.length, 2);
+      assert.ok(spawnCallLog[0].args.includes('--download-sections'));
+      assert.ok(!spawnCallLog[1].args.includes('--download-sections'));
+    });
   });
 
   describe('yt-dlp size fit', () => {

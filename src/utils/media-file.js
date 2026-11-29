@@ -20,6 +20,8 @@ export const JOBS_ROOT = path.join(JOBS_BASE, os.hostname());
 const HEAD_BYTES = 64;
 const IDLE_TIMEOUT_MS = 60_000;
 const DIR_WATCH_MS = 2000;
+// Long enough for a tool's metadata phase, which writes nothing.
+const DIR_IDLE_MS = 3 * 60 * 1000;
 const scope = new AsyncLocalStorage();
 
 async function newJobDir() {
@@ -99,15 +101,24 @@ async function usedBytes(dir) {
   return sizes.reduce((sum, size) => sum + size, 0);
 }
 
-// For tools that write their own files: calls onOver once when dir passes limit bytes. Returns stop.
-export function watchDirSize(dir, limit, onOver) {
+// For tools that write their own files: onOver once dir passes limit bytes, onIdle once it stops changing. Returns stop.
+export function watchDirSize(dir, limit, onOver, onIdle = null) {
   let measuring = false;
+  let last = -1;
+  let changedAt = Date.now();
   const timer = setInterval(async () => {
     if (measuring) return;
     measuring = true;
-    if ((await usedBytes(dir)) > limit) {
+    const used = await usedBytes(dir);
+    if (used > limit) {
       clearInterval(timer);
       onOver();
+    } else if (used !== last) {
+      last = used;
+      changedAt = Date.now();
+    } else if (onIdle && Date.now() - changedAt > DIR_IDLE_MS) {
+      clearInterval(timer);
+      onIdle();
     }
     measuring = false;
   }, DIR_WATCH_MS);

@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [5.3.2](https://github.com/gronkanium/gronka/compare/v5.3.1...v5.3.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **download:** a clip download that stops writing for 3 minutes falls back instead of holding the job ([b82140c](https://github.com/gronkanium/gronka/commit/b82140cc4d11e4ea9f79ebc666df127537ddd109))
+* **download:** a clip of a direct file over the size limit is cut from the link instead of refused ([f14c329](https://github.com/gronkanium/gronka/commit/f14c3291b1c7951c6b025f81eabb8608dbf6f50e))
+* **download:** a TikTok post locked to its uploader's country retries through a vpn exit there ([5525118](https://github.com/gronkanium/gronka/commit/5525118974e56d59e767bbe87b64ec283509e4f4))
+* **download:** a video the site is still processing says to try again soon (Streamable) ([67e9bfb](https://github.com/gronkanium/gronka/commit/67e9bfba920201a6b4fbc3e2d84445013ca48375))
+* **download:** the vpn exits in Amsterdam by default, since xHamster now age-gates Canada ([9f29677](https://github.com/gronkanium/gronka/commit/9f29677016c8cedadff53e0a9d407b5011df4075))
+* **storage:** retry an R2 request whose pooled connection was already closed ([36bd3f4](https://github.com/gronkanium/gronka/commit/36bd3f4ed482fb29d0cd7f6ac094f97102c17b4c))
+
+
+### Dependencies
+
+* **deps:** bump certifi from 2026.10.23 to 2026.11.20 in /docker ([#25](https://github.com/gronkanium/gronka/issues/25)) ([2eb0345](https://github.com/gronkanium/gronka/commit/2eb0345f2b14e64af3e366fe96123dee4d3f1ec9))
+* **deps:** bump charset-normalizer from 3.5.2 to 3.5.3 in /docker ([#27](https://github.com/gronkanium/gronka/issues/27)) ([0c3ca23](https://github.com/gronkanium/gronka/commit/0c3ca23e3e6740102ba8b296a3ad88f5d58ea7a7))
+* **deps:** bump gallery-dl from 1.32.20 to 1.32.21 in /docker ([#26](https://github.com/gronkanium/gronka/issues/26)) ([d8c3058](https://github.com/gronkanium/gronka/commit/d8c3058acec8ec98e4e6ce5e01a0af5d71b45f6f))
+* **deps:** bump the security-updates group across 1 directory with 5 updates ([#29](https://github.com/gronkanium/gronka/issues/29)) ([a3663b7](https://github.com/gronkanium/gronka/commit/a3663b7178a32ccbb9373019aa56d84ede556c95))
+* **deps:** bump yt-dlp from 2026.10.26 to 2026.11.23 in /docker ([#28](https://github.com/gronkanium/gronka/issues/28)) ([b8187f3](https://github.com/gronkanium/gronka/commit/b8187f343042ecd41c183cccbeee1316fb7342ba))
+
 ## [5.3.1](https://github.com/gronkanium/gronka/compare/v5.3.0...v5.3.1) (2026-11-24)
 
 

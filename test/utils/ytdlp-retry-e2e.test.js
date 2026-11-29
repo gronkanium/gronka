@@ -334,6 +334,62 @@ if (!mocksSupported) {
         assert.strictEqual(spawnCallLog.length, 2);
       });
     });
+
+    describe('a post tiktok shows only in its uploader country', () => {
+      function crossBorder(child) {
+        child.stderr.emit(
+          'data',
+          Buffer.from(
+            'ERROR: [TikTok] 7667652642516028679: Video not available, status code 10231; please report this issue'
+          )
+        );
+        child.emit('close', 1);
+      }
+      const profile = language =>
+        `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({
+          __DEFAULT_SCOPE__: { 'webapp.user-detail': { userInfo: { user: { language } } } },
+        })}</script>`;
+      const relays = [
+        {
+          active: true,
+          socks_name: 'br-sao-wg-socks5-201.relays.mullvad.net',
+          socks_port: 1080,
+          country_name: 'Brazil',
+          country_code: 'br',
+        },
+      ];
+      const withLanguage = async (language, behaviors) => {
+        const originalGet = axios.get;
+        axios.get = async target => ({
+          data: target.includes('mullvad.net') ? relays : profile(language),
+        });
+        process.env.GEO_PROXY_URL = 'http://vpn:8888';
+        spawnCallLog = [];
+        spawnBehaviors = behaviors;
+        try {
+          return await downloadWithYtdlp(url, { maxSize: Infinity }).catch(caught => caught);
+        } finally {
+          axios.get = originalGet;
+          delete process.env.GEO_PROXY_URL;
+        }
+      };
+
+      test('is retried through a vpn exit in the country its uploader language points to', async () => {
+        const result = await withLanguage('pt', [crossBorder, success]);
+        assert.ok(result.size > 0);
+        assert.strictEqual(spawnCallLog.length, 2);
+        const { args } = spawnCallLog[1];
+        assert.match(args[args.indexOf('--proxy') + 1], /^socks5h:\/\/127\.0\.0\.1:\d+$/);
+      });
+
+      test('says so, instead of deleted, when no vpn exit is in that country', async () => {
+        const error = await withLanguage('ja', [crossBorder]);
+        assert.strictEqual(error.code, 'GEO_BLOCKED');
+        assert.match(error.message, /uploader's country/);
+        assert.match(error.cause.message, /available only in Japan, no vpn exit there/);
+        assert.strictEqual(spawnCallLog.length, 1);
+      });
+    });
   });
 
   // yt-dlp reports an Instagram photo post as a formats problem, which read to users as a bot

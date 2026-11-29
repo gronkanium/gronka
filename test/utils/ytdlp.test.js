@@ -331,6 +331,7 @@ describe('ytdlp utilities', () => {
         'ERROR: [youtube] vpt03mcP_ak: The uploader has not made this video available in your country',
         'ERROR: [youtube] x: Video unavailable. The uploader has not made this video available in your country',
         'ERROR: [vimeo] 1: This video is not available from your location due to geo restriction',
+        'ERROR: [TikTok] 7712931125751991574: Video not available, status code 10231; please report this issue',
       ]) {
         assert.strictEqual(code(line), 'GEO_BLOCKED', line);
       }

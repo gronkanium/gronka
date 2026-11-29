@@ -29,8 +29,10 @@ import { hostOf, hostUnder } from './url-host.js';
 import { sitesFor, siteHosts } from '../core/sites.js';
 import { isInstagramPostUrl, isInstagramReelUrl } from './instagram.js';
 import { exitRelay, relayForwarder } from './geo-exit.js';
+import { fetchPage } from './ssrf-guard.js';
 
 const logger = createLogger('ytdlp');
+const countryName = new Intl.DisplayNames(['en'], { type: 'region' });
 const execFileAsync = promisify(execFile);
 const SAVE_FAILURE_MESSAGE = 'the download finished but the file could not be saved, try again.';
 const LIVE_MARK = 'gronka-live-status:';
@@ -230,6 +232,15 @@ const FAILURES = [
   [
     /Your IP address is blocked/,
     (url, { viaGeoProxy }) => process.env.GEO_PROXY_URL && !viaGeoProxy && regionCopyMissing(url),
+  ],
+  // TikTok's cross_border_violation: the post shows only in its uploader's country.
+  [
+    /status code 10231/,
+    () =>
+      Object.assign(
+        new NetworkError("tiktok only shows this post in its uploader's country.", 'GEO_BLOCKED'),
+        { countries: [] }
+      ),
   ],
   [/Your IP address is blocked|status code 102\d\d/i, () => contentGone()],
   // TikTok US storage is missing some videos its global CDN still serves.
@@ -588,16 +599,36 @@ async function youtubeInfoVia(url, exitProxy) {
   return file;
 }
 
+// The app language a TikTok uploader picked is the best guess at the country their post shows in.
+async function tiktokUploaderCountry(url) {
+  const handle = /tiktok\.com\/@([\w.-]+)\//i.exec(url)?.[1];
+  if (!handle) return null;
+  const { data } = await fetchPage(`https://www.tiktok.com/@${handle}`, {
+    failMessage: 'the uploader profile could not be read',
+  });
+  const state = /id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([^<]+)/.exec(data)?.[1];
+  const language =
+    state && JSON.parse(state).__DEFAULT_SCOPE__?.['webapp.user-detail']?.userInfo?.user?.language;
+  const region = language && new Intl.Locale(language).maximize().region;
+  return region ? countryName.of(region) : null;
+}
+
 // The vpn's own exit when the video names no country, else a Mullvad relay in one it allows.
 async function viaAllowedCountry(url, outputDir, options, error) {
   const retry = extra => executeYtdlp(url, outputDir, { ...options, viaGeoProxy: true, ...extra });
-  if (!error.countries.length) return retry();
+  if (hostIn(url, siteHosts('tiktok'))) {
+    const country = await tiktokUploaderCountry(url).catch(lookupError => {
+      logger.warn(`No TikTok uploader country: ${describeCause(lookupError)}`);
+      return null;
+    });
+    error.countries = country ? [country] : [];
+  } else if (!error.countries.length) return retry();
   const relay = await exitRelay(error.countries).catch(relayError => {
     logger.warn(`No vpn relay list: ${describeCause(relayError)}`);
     return null;
   });
   if (!relay) {
-    const where = error.countries.join(', ');
+    const where = error.countries.join(', ') || 'an unknown country';
     throw withCause(
       error,
       `${error.cause?.message}; available only in ${where}, no vpn exit there`

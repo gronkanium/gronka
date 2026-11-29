@@ -11,6 +11,7 @@ if (process.env.GRONKA_E2E !== 'true') {
   let server;
   let uploadToR2;
   let stalled = false;
+  let dropped = true;
   let denied = false;
   const parts = [];
   const config = {
@@ -67,6 +68,18 @@ if (process.env.GRONKA_E2E !== 'true') {
               requestTimeout: options.requestHandler?.requestTimeout ? 30 : 0,
             },
           });
+          // How Bun reports a pooled connection R2 already closed.
+          const handler = this.config.requestHandler;
+          const handle = handler.handle.bind(handler);
+          handler.handle = (request, handlerOptions) => {
+            if (!dropped && request.query?.partNumber === '3') {
+              dropped = true;
+              return Promise.reject(
+                Object.assign(new Error('Socket is closed'), { code: 'ERR_SOCKET_CLOSED' })
+              );
+            }
+            return handle(request, handlerOptions);
+          };
         }
       },
     }));
@@ -99,6 +112,20 @@ if (process.env.GRONKA_E2E !== 'true') {
       } finally {
         clearTimeout(timer);
       }
+    });
+
+    test('retries a part whose connection the server closed', async () => {
+      dropped = false;
+      parts.length = 0;
+      await withJobDir(async () => {
+        const file = await mediaFromBytes(Buffer.alloc(11 * 1024 * 1024, 1));
+        assert.equal(
+          await uploadToR2(file, 'dropped.mp4', 'video/mp4', config),
+          'https://cdn.test/dropped.mp4'
+        );
+      });
+      assert.ok(dropped, 'part 3 should have hit the closed socket once');
+      assert.equal(parts.filter(part => part === '3').length, 1);
     });
 
     test('a permanent upload failure keeps its cause behind a curated message', async () => {

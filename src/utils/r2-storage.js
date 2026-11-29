@@ -64,15 +64,22 @@ function getR2Client(config) {
   }
   const id = `${accountId}:${accessKeyId}`;
   if (!clients.has(id)) {
-    clients.set(
-      id,
-      new S3Client({
-        region: 'auto',
-        endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-        requestHandler: { requestTimeout: 60_000, throwOnRequestTimeout: true },
-        credentials: { accessKeyId, secretAccessKey },
-      })
+    const client = new S3Client({
+      region: 'auto',
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      requestHandler: { requestTimeout: 60_000, throwOnRequestTimeout: true },
+      credentials: { accessKeyId, secretAccessKey },
+    });
+    // Bun names a connection the server dropped ERR_SOCKET_CLOSED, which the SDK does not retry.
+    client.middlewareStack.add(
+      next => args =>
+        next(args).catch(error => {
+          if (error?.code === 'ERR_SOCKET_CLOSED') error.$retryable = {};
+          throw error;
+        }),
+      { step: 'deserialize', name: 'retryClosedSocket' }
     );
+    clients.set(id, client);
   }
   return clients.get(id);
 }

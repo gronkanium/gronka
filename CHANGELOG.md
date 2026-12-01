@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [5.3.3](https://github.com/gronkanium/gronka/compare/v5.3.2...v5.3.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **convert:** a conversion past ffmpeg's time limit records that as its cause ([9ce0051](https://github.com/gronkanium/gronka/commit/9ce0051499eed2d42ed46cafd287d0645f75313e))
+* **convert:** copy a video already in the target codecs instead of re-encoding it ([d5fccc2](https://github.com/gronkanium/gronka/commit/d5fccc29f18aaf581b55db553989c237195503bf))
+* **docker:** retry a lost DNS answer after 1s, inside Discord's 3s window ([8bcd51b](https://github.com/gronkanium/gronka/commit/8bcd51b5cea3101bb5a4d2bee7b9b7af226a4474))
+
+
+### Dependencies
+
+* **deps:** bump cloudflare/cloudflared from 2026.11.1 to 2026.11.2 ([#30](https://github.com/gronkanium/gronka/issues/30)) ([ae4d623](https://github.com/gronkanium/gronka/commit/ae4d62394baef51a66546edac37ace1c37672148))
+* **deps:** bump the security-updates group with 4 updates ([#31](https://github.com/gronkanium/gronka/issues/31)) ([0677f75](https://github.com/gronkanium/gronka/commit/0677f75345019972d32e94e1c1fbbad702fd5c22))
+
 ## [5.3.2](https://github.com/gronkanium/gronka/compare/v5.3.1...v5.3.2) (2026-11-29)
 
 

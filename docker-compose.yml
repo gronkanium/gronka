@@ -14,6 +14,8 @@ x-contained: &contained
   cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
   security_opt: ['no-new-privileges:true']
   pids_limit: 512
+  # One lost DNS packet otherwise waits the 5s default, past the 3s Discord gives to acknowledge.
+  dns_opt: ['timeout:1', 'attempts:5']
   tmpfs:
     - /tmp
     - /home/bun:uid=1000,gid=1000,mode=0700

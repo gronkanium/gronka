@@ -6,6 +6,8 @@ import os from 'os';
 import path from 'path';
 import { convertToFormat, OUTPUT_FORMATS } from '../../src/utils/video-processor.js';
 import { describeCause, rootCause } from '../../src/utils/errors.js';
+import { conversionInfo } from '../../src/utils/conversion-options.js';
+import { getVideoMetadata } from '../../src/utils/video-processor/metadata.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gronka-fmt-test-'));
 let clip;
@@ -94,6 +96,42 @@ describe('convertToFormat', () => {
       assert.ok(MAGIC[format](out.head), `${format} output has the wrong signature`);
     }, 60000);
   }
+
+  test('a video already in the target codecs is copied instead of re-encoded', async () => {
+    const file = path.join(dir, 'plain.mkv');
+    execFileSync('ffmpeg', [
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc=d=2:s=160x120',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=d=2',
+      '-shortest',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      file,
+    ]);
+    const { videoCodec, pixFmt, audioCodec } = conversionInfo(await getVideoMetadata(file));
+    const info = { videoCodec, pixFmt, audioCodec };
+    const profileOf = async options => {
+      const out = await convertToFormat({ path: file, filename: 'plain.mkv' }, 'mp4', options);
+      const probe = await getVideoMetadata(out.path);
+      return probe.streams.find(s => s.codec_type === 'video').profile;
+    };
+    assert.strictEqual(await profileOf(info), 'Constrained Baseline');
+    assert.strictEqual(await profileOf({ ...info, startTime: 0.5 }), 'High');
+  });
 
   test('trims before converting', async () => {
     const full = await convertToFormat(clip, 'wav');

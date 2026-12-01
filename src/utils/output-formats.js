@@ -24,6 +24,7 @@ export const OUTPUT_FORMATS = {
       '-movflags',
       '+faststart',
     ],
+    remux: { video: ['h264'], audio: ['aac'], args: ['-c', 'copy', '-movflags', '+faststart'] },
   },
   webm: {
     kind: 'video',
@@ -47,6 +48,7 @@ export const OUTPUT_FORMATS = {
       '-b:a',
       '128k',
     ],
+    remux: { video: ['vp8', 'vp9', 'av1'], audio: ['opus', 'vorbis'], args: ['-c', 'copy'] },
   },
   mp3: {
     kind: 'audio',

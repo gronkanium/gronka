@@ -106,6 +106,9 @@ async function processFormatConversion(
         ...trim,
         videoIndex: info?.videoIndex ?? null,
         audioIndex: info?.audioIndex ?? null,
+        videoCodec: info?.videoCodec ?? null,
+        pixFmt: info?.pixFmt ?? null,
+        audioCodec: info?.audioCodec ?? null,
       });
       await sendConvertedFile(
         interaction,

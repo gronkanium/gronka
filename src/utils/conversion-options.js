@@ -25,6 +25,9 @@ export function conversionInfo(metadata) {
     hasAudio,
     videoIndex: video?.index,
     audioIndex: audio?.index,
+    videoCodec: video?.codec_name ?? null,
+    pixFmt: video?.pix_fmt ?? null,
+    audioCodec: audio?.codec_name ?? null,
     duration: Number.isFinite(duration) && duration > 0 ? duration : null,
   };
 }

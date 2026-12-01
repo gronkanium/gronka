@@ -44,10 +44,9 @@ export function runFfmpeg(args, { signal } = {}) {
     child.on('error', error =>
       reject(
         timeout.aborted
-          ? Object.assign(
-              new Error(`ffmpeg timed out after ${FFMPEG_TIMEOUT_MS / 1000}s`, { cause: error }),
-              { code: 'ETIMEDOUT' }
-            )
+          ? Object.assign(new Error(`ffmpeg timed out after ${FFMPEG_TIMEOUT_MS / 1000}s`), {
+              code: 'ETIMEDOUT',
+            })
           : error
       )
     );

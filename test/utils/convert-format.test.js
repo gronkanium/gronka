@@ -5,6 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { convertToFormat, OUTPUT_FORMATS } from '../../src/utils/video-processor.js';
+import { describeCause, rootCause } from '../../src/utils/errors.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gronka-fmt-test-'));
 let clip;
@@ -112,6 +113,7 @@ describe('convertToFormat', () => {
         assert.strictEqual(error.code, 'TIMED_OUT');
         assert.match(error.message, /took too long/);
         assert.match(error.cause.message, /ffmpeg timed out after 300s/);
+        assert.match(describeCause(rootCause(error)), /ffmpeg timed out after 300s/);
         return true;
       });
     } finally {

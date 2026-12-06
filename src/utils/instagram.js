@@ -187,17 +187,17 @@ export async function instagramGet(
     const said =
       typeof error.response?.data?.message === 'string' ? ` ${error.response.data.message}` : '';
     const why = `instagram ${host}${apiPath.split('?')[0]} ${status ? `HTTP ${status}${said}` : error.code || error.message}`;
-    if (status === 400 || status === 404) {
+    // A checkpointed account answers every post 400 until someone clears it in a browser.
+    const checkpoint = error.response?.data?.message === 'checkpoint_required';
+    if ((status === 400 && !checkpoint) || status === 404) {
       throw new NetworkError(unavailableMessage(unavailable), 'CONTENT_GONE', 500, {
         cause: new Error(why),
       });
     }
     // An expired sessionid 302s to /accounts/login/ (hence maxRedirects: 0) or 401s every post.
-    if (status === 401 || status === 403 || (status >= 300 && status < 400)) {
+    if (checkpoint || status === 401 || status === 403 || (status >= 300 && status < 400)) {
       logger.error(
-        'Instagram rejected the session cookie (HTTP ' +
-          status +
-          '), the sessionid in the cookie file needs refreshing'
+        `Instagram rejected the session cookie (${why}), the account needs a fresh login or a cleared checkpoint`
       );
       throw withCause(new NetworkError('instagram rejected our session'), why);
     }

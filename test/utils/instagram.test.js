@@ -407,6 +407,20 @@ describe('downloadFromInstagram stories', () => {
     );
   });
 
+  test('a checkpointed session is our failure, never a gone post', async () => {
+    stubApi({
+      '/info/': Object.assign(httpError(400), {
+        response: { status: 400, data: { message: 'checkpoint_required', status: 'fail' } },
+      }),
+    });
+    const error = await downloadFromInstagram('https://www.instagram.com/reel/DgajDV3uiIY/').catch(
+      caught => caught
+    );
+    assert.notStrictEqual(error.code, 'CONTENT_GONE');
+    assert.strictEqual(error.message, 'instagram rejected our session');
+    assert.match(error.cause.message, /HTTP 400 checkpoint_required$/);
+  });
+
   test('an Instagram 500 logs the endpoint and status and stays a network error', async () => {
     stubApi({ web_profile_info: httpError(500) });
     await assert.rejects(

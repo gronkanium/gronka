@@ -46,6 +46,11 @@ export function galleryDlError(stderr, site, maxSize) {
   let error;
   if (/^NotFoundError|\b404\b|post not available/i.test(reason)) {
     error = contentGone();
+  } else if (/Region locked/i.test(reason)) {
+    error = new NetworkError(
+      `this ${named}post is not available in the bot's country.`,
+      'GEO_BLOCKED'
+    );
   } else if (/File size larger than allowed maximum/.test(stderr)) {
     error = tooLarge(maxSize);
   } else if (

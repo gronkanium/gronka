@@ -40,6 +40,14 @@ describe('galleryDlError', () => {
     assert.strictEqual(error.code, 'CONTENT_GONE');
   });
 
+  test('a region-locked TikTok post is GEO_BLOCKED, not a network failure', () => {
+    const error = galleryDlError(
+      '[tiktok][error] https://www.tiktok.com/@a/video/7705431272146898194: Region locked - Try downloading with a VPN/proxy connection\n'
+    );
+    assert.strictEqual(error.code, 'GEO_BLOCKED');
+    assert.strictEqual(error.message, "this post is not available in the bot's country.");
+  });
+
   test('an unnamed site never reads as "this this site"', () => {
     const error = galleryDlError('[x][error] SomethingOdd: boom\n');
     assert.strictEqual(error.message, 'could not download this post');

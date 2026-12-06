@@ -31,6 +31,21 @@ describe('resolveShortLink', () => {
     );
   });
 
+  test('follows an instagram share link, which yt-dlp has no extractor for, to its reel', async () => {
+    const target = 'https://www.instagram.com/reel/DgkeMGYI9kF/?evlk=MTBz';
+    spy = spyOn(axios, 'get').mockResolvedValue({
+      data: { destroy() {} },
+      request: { res: { responseUrl: target } },
+    });
+    for (const url of [
+      'https://www.instagram.com/share/BBr0aSOy0j',
+      'https://instagram.com/share/reel/BAPN_fgARO',
+    ]) {
+      assert.strictEqual(await resolveShortLink(url), target);
+      assert.ok(spy.mock.calls.at(-1)[1].beforeRedirect);
+    }
+  });
+
   test('resolves TikTok, bilibili, spotify and x share links through guarded redirects', async () => {
     const target = 'https://www.tiktok.com/@creator/video/123';
     spy = spyOn(axios, 'get').mockResolvedValue({

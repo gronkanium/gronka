@@ -21,12 +21,13 @@ const SHORT_LINK_HOSTS = new Set([
 
 const pathOf = url => new URL(url).pathname;
 const isGoogle = host => /^google\.[a-z.]+$/.test(host);
-// facebook.com/share/ and google.com/goto links only reveal their target by redirecting to it.
+// facebook.com/share/, instagram.com/share/ and google.com/goto links only reveal their target by redirecting to it.
 export const isShortLink = (url, host = hostOf(url)) =>
   SHORT_LINK_HOSTS.has(host) ||
   (['tiktok.com', 'lite.tiktok.com', 'snapchat.com'].includes(host) &&
     pathOf(url).startsWith('/t/')) ||
-  ((host === 'facebook.com' || host === 'm.facebook.com') && pathOf(url).startsWith('/share/')) ||
+  (['facebook.com', 'm.facebook.com', 'instagram.com'].includes(host) &&
+    pathOf(url).startsWith('/share/')) ||
   (isGoogle(host) && pathOf(url) === '/goto');
 
 const valid = target => (target && validateUrl(target).valid ? target : null);

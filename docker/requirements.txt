@@ -5,7 +5,7 @@ certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
 curl-cffi==0.17.0
-idna==3.20
+idna==3.21
 pycparser==3.12
 requests==2.34.2
 urllib3==2.8.0

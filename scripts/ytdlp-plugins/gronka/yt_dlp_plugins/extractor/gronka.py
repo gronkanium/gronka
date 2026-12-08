@@ -34,3 +34,21 @@ class XHamsterShortsIE(InfoExtractor):
             'age_limit': 18,
             'formats': formats,
         }
+
+
+class AscentClipIE(InfoExtractor):
+    IE_NAME = 'ascent:clip'
+    _VALID_URL = r'https?://app\.ascent\.gg/clips/(?P<id>\w+)'
+
+    def _real_extract(self, url):
+        clip_id = self._match_id(url)
+        # The share page is an app shell; its public API hands out a signed mp4 link.
+        data = self._download_json(f'https://api.ascent.cliffside.gg/v2/clips/{clip_id}', clip_id)
+        return {
+            'id': clip_id,
+            'title': traverse_obj(data, ('clipItem', 'title', {str})) or clip_id,
+            'url': data['videoUrl'],
+            'ext': 'mp4',
+            'duration': traverse_obj(data, ('clipItem', 'durationSeconds', {int_or_none})),
+            'thumbnail': url_or_none(data.get('thumbnailUrl')),
+        }

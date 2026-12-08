@@ -7,6 +7,7 @@ import {
   getDisabledServiceLabel,
 } from '../../src/utils/download-services.js';
 import { sitesFor } from '../../src/core/sites.js';
+import { PLATFORMS, OTHER_SITES } from '../../web/pages.mjs';
 import { initDatabase, setSetting } from '../../src/utils/database.js';
 
 describe('download-services registry', () => {
@@ -22,6 +23,12 @@ describe('download-services registry', () => {
       const service = getServiceForUrl(`https://${site.hosts[0]}/x`);
       assert.ok(DOWNLOAD_SERVICE_IDS.has(service?.id), `missing registry entry for ${site.name}`);
     }
+  });
+
+  test('the gronka.dev site list names every source and nothing else', () => {
+    const listed = [...PLATFORMS.map(p => p.id), ...Object.keys(OTHER_SITES)];
+    assert.strictEqual(listed.length, new Set(listed).size, 'a source is listed twice');
+    assert.deepStrictEqual(listed.sort(), [...DOWNLOAD_SERVICE_IDS].sort());
   });
 
   test('getServiceForUrl maps representative URLs across categories', () => {

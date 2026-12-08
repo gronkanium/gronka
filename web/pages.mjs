@@ -143,7 +143,7 @@ export const OTHER_SITES = {
 
 const HOME = {
   title: 'gronka: free video downloader, no ads, no account',
-  desc: 'download videos, images and audio from tiktok, instagram, x, youtube, reddit and 40+ more sites. free, no ads, no account, no request logs.',
+  desc: 'download videos, images and audio from tiktok, instagram, x, youtube, reddit and 60+ more sites. free, no ads, no account, no request logs.',
 };
 
 const esc = text =>

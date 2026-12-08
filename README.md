@@ -10,8 +10,8 @@
   <a href="https://gronka.dev"><img src="https://img.shields.io/badge/web-gronka.dev-000" alt="gronka.dev"></a>
 </p>
 
-gronka™ downloads media from 40+ sites, turns video into gifs and shrinks
-gifs, as a discord bot and on [gronka.dev](https://gronka.dev).
+gronka™ downloads videos, images and audio from 60+ sites, as a discord bot and on
+[gronka.dev](https://gronka.dev).
 
 ## commands
 

@@ -76,7 +76,8 @@ describe('/info', () => {
     );
     assert.match(embed.data.description, /\[support server\]\(https:\/\/discord\.gg\/example\)/);
     assert.match(embed.data.footer.text, /cpus$/);
-    assert.doesNotMatch(JSON.stringify(embed.data), /abc123def456|r2|gifs|videos/i);
+    assert.doesNotMatch(JSON.stringify(embed.data), /abc123def456/);
+    assert.doesNotMatch(JSON.stringify(embed.data.fields), /\br2\b|gifs|videos/i);
   });
 
   test('without an invite url only the site and source links are shown', () => {

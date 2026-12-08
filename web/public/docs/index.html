@@ -6,7 +6,7 @@
     <title>api / gronka</title>
     <meta
       name="description"
-      content="the gronka api: get the files behind a link, or read what a link says, as json."
+      content="the gronka api returns the files behind a link, or what a link says, as json."
     />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
@@ -55,7 +55,8 @@
     <main class="docs">
       <h1>api</h1>
       <p class="lede">
-        two calls: get the files behind a link, or read what a link says. json in, json out.
+        two endpoints: one returns the files behind a link, the other reads what a link says. both
+        use json.
       </p>
       <p class="preview" id="preview">
         public preview: the api runs at <code>api.gronka.dev</code> and may still change before the
@@ -89,7 +90,7 @@
       <section id="download" aria-labelledby="download-title">
         <h2 id="download-title">download</h2>
         <p class="route"><span class="method">POST</span> <code>/v1/download</code></p>
-        <p>send a link, get the file back as a link you can save.</p>
+        <p>returns the files behind a link as urls you can save.</p>
         <div class="scroll">
           <table>
             <thead>

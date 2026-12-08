@@ -53,7 +53,7 @@ export function infoEmbed({ botStartTime, client, overview, workersEnabled, botR
   return new EmbedBuilder()
     .setAuthor({ name: 'gronka', iconURL: client.user?.displayAvatarURL(), url: SITE_URL })
     .setColor(0x5865f2)
-    .setDescription(`downloads and converts media from 40+ sites.\n${links.join(' · ')}`)
+    .setDescription(`downloads videos, images and audio from 60+ sites.\n${links.join(' · ')}`)
     .addFields(
       field('servers', client.guilds.cache.size.toLocaleString('en-US')),
       field('uptime', uptimeLine(uptime, client.uptime ?? 0)),

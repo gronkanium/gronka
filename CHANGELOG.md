@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [5.4.0](https://github.com/gronkanium/gronka/compare/v5.3.4...v5.4.0) (2026-12-08)
+
+
+### Features
+
+* **download:** add HeavyFetish via yt-dlp ([56198cd](https://github.com/gronkanium/gronka/commit/56198cdb7a4fc05fe82025c709303d435c3bcf6d))
+
+
+### Bug Fixes
+
+* **bot:** record whether an expired command arrived late or was answered late ([5b3161d](https://github.com/gronkanium/gronka/commit/5b3161d497d9645b8b39f74f74c11287cb750c73))
+* **commands:** register commands for server installs as well as user installs ([161654a](https://github.com/gronkanium/gronka/commit/161654aede3ee0e71a477295462a3a136388db21))
+
+
+### Performance Improvements
+
+* **docker:** cache package downloads across image builds ([b67f00e](https://github.com/gronkanium/gronka/commit/b67f00ed768dcc2218d8561cf0772762ddee0bea))
+* **test:** run the e2e files and the unit suite side by side ([3a59328](https://github.com/gronkanium/gronka/commit/3a59328768e1269d057a5becf1461b601f09561f))
+
+
+### Dependencies
+
+* bump ws, cross-spawn and minimatch past their advisories ([a4f03bd](https://github.com/gronkanium/gronka/commit/a4f03bd690391e79712e18cc9f088bd338939bc7))
+
 ## [5.3.4](https://github.com/gronkanium/gronka/compare/v5.3.3...v5.3.4) (2026-12-08)
 
 

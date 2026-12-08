@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [5.3.4](https://github.com/gronkanium/gronka/compare/v5.3.3...v5.3.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn to 7.1.0 for GHSA-ghv9-86vm-4v8m ([cb57d4a](https://github.com/gronkanium/gronka/commit/cb57d4a26d2a05f541da3083ab969efae2c36b63))
+* **download:** a region-locked gallery-dl post reads as geo-blocked ([d23ce96](https://github.com/gronkanium/gronka/commit/d23ce96d5fd852f44c1c6461f23ea5463eefd65d))
+* **instagram:** a checkpointed session is our failure, not a gone post ([a682adb](https://github.com/gronkanium/gronka/commit/a682adb7643ba63ca6bbf46aea661cd20a008876))
+* **instagram:** follow instagram.com/share/ links to their post ([13f6eff](https://github.com/gronkanium/gronka/commit/13f6eff090f37dc64e0ff81101141ca748b714bd))
+
 ## [5.3.3](https://github.com/gronkanium/gronka/compare/v5.3.2...v5.3.3) (2026-12-01)
 
 

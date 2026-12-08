@@ -340,6 +340,11 @@ describe('validation utilities', () => {
       assert.deepStrictEqual(parseTimestamp('90:00'), { valid: true, seconds: 5400 });
     });
 
+    test('reads a semicolon typed for a colon', () => {
+      assert.deepStrictEqual(parseTimestamp('0;12'), { valid: true, seconds: 12 });
+      assert.deepStrictEqual(parseTimestamp('1;02:30'), { valid: true, seconds: 3750 });
+    });
+
     test('trims surrounding whitespace', () => {
       assert.deepStrictEqual(parseTimestamp(' 3:10 '), { valid: true, seconds: 190 });
     });

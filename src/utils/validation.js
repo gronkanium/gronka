@@ -228,7 +228,8 @@ export function parseTimestamp(input) {
     error: `invalid timestamp "${trimmed}". use seconds (e.g. 90) or a timestamp (e.g. 1:30 or 1:02:30)`,
   };
 
-  const parts = trimmed.split(':');
+  // Phone keyboards put ; beside :, so 0;12 means 0:12.
+  const parts = trimmed.split(/[:;]/);
   if (parts.length > 3) {
     return invalidFormat;
   }

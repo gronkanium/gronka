@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.5](https://github.com/gronkanium/gronka/compare/v6.3.4...v6.3.5) (2026-12-08)
+
+
+### Dependencies
+
+* **deps:** bump cloudflare/cloudflared from 2026.11.2 to 2026.12.0 ([#33](https://github.com/gronkanium/gronka/issues/33)) ([62aec0a](https://github.com/gronkanium/gronka/commit/62aec0a6b6ef58f613ab82534b6950cbfdff95b5))
+
 ## [6.3.4](https://github.com/gronkanium/gronka/compare/v6.3.3...v6.3.4) (2026-12-08)
 
 

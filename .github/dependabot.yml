@@ -32,6 +32,10 @@ updates:
         update-types: ['version-update:semver-major']
       # Built locally from docker/cobalt.Dockerfile, not on any registry.
       - dependency-name: 'gronka-cobalt'
+    groups:
+      images:
+        patterns:
+          - '*'
     commit-message:
       prefix: 'deps'
       include: 'scope'
@@ -40,5 +44,9 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    groups:
+      actions:
+        patterns:
+          - '*'
     commit-message:
       prefix: 'ci'

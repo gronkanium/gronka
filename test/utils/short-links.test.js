@@ -31,6 +31,15 @@ describe('resolveShortLink', () => {
     );
   });
 
+  test('follows a threads share link to its post', async () => {
+    const target = 'https://www.threads.com/@someone/post/DgkO2nYiAFY';
+    spy = spyOn(axios, 'get').mockResolvedValue({
+      data: { destroy() {} },
+      request: { res: { responseUrl: target } },
+    });
+    assert.strictEqual(await resolveShortLink('https://www.threads.com/share/BASwRuC4Di'), target);
+  });
+
   test('follows an instagram share link, which yt-dlp has no extractor for, to its reel', async () => {
     const target = 'https://www.instagram.com/reel/DgkeMGYI9kF/?evlk=MTBz';
     spy = spyOn(axios, 'get').mockResolvedValue({

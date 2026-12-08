@@ -13,6 +13,7 @@ import {
 import { trimItem } from '../../src/utils/video-processor/trim-item.js';
 import { redactForWeb } from '../../src/utils/logger.js';
 import { NetworkError, ValidationError } from '../../src/utils/errors.js';
+import { getAlerts } from '../../src/utils/database.js';
 
 const ok = async () => true;
 const result = { lane: 'direct', files: [{ url: 'https://video.example/a.mp4' }] };
@@ -146,6 +147,39 @@ describe('handler', () => {
     expect((await readJson(user)).error.message).toBe('video is too long.');
     const source = await failing(new NetworkError('this post is unavailable.'))(post(body));
     expect(source.status).toBe(502);
+  });
+
+  test('a failed download or read leaves one failure record with its link and cause', async () => {
+    const since = Date.now();
+    const link = `https://x.com/a/status/${since}`;
+    const cause = new NetworkError('failed to reach x', 'NETWORK_ERROR', 500, {
+      cause: new Error('x: HTTP 503 from TweetResultByRestId'),
+    });
+    const handle = createHandler({
+      verify: ok,
+      download: async () => {
+        throw cause;
+      },
+      content: async () => {
+        throw cause;
+      },
+    });
+    await handle(post({ ...body, url: link }));
+    await handle(
+      new Request('http://web/v1/content', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10' },
+        body: JSON.stringify({ ...body, url: link }),
+      })
+    );
+    for (const command of ['download', 'content']) {
+      const records = (await getAlerts({ command, startTime: since, limit: 50 }))
+        .map(row => JSON.parse(row.metadata))
+        .filter(metadata => metadata.url === link);
+      expect(records.length).toBe(1);
+      expect(records[0].error).toBe('failed to reach x');
+      expect(records[0].cause).toContain('HTTP 503');
+    }
   });
 
   test('a dropped request cancels the download it started', async () => {

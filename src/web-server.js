@@ -11,6 +11,7 @@ import { MAX_COMMENTS } from './content/schema.js';
 import { getDisabledServiceLabel, getServiceForUrl } from './utils/download-services.js';
 import { parseTimestamp, rateLimitAddress, sanitizeFilename } from './utils/validation.js';
 import { readLink, prepareLink, refusalFor } from './core/intake.js';
+import { recordFailure } from './utils/failures.js';
 import { detectFileType } from './utils/storage.js';
 import { uploadToR2, listObjectsInR2, deleteExpired, randomKey } from './utils/r2-storage.js';
 import { getStreamInfo, isYouTubeUrl } from './utils/ytdlp.js';
@@ -441,6 +442,14 @@ function toApiError(error, url, fallback = DOWNLOAD_FALLBACK) {
   logger.error(`${fallback.what} failed (${getServiceForUrl(url)?.id ?? 'other'}):`, error);
   return { status: 502, error: { code: fallback.code, message: fallback.message } };
 }
+const recordWebFailure = (command, error, apiErr, url) =>
+  recordFailure(command, {
+    error: apiErr.message,
+    errorClass: error?.name || 'Error',
+    url,
+    cause: error,
+  });
+
 const DOWNLOAD_FALLBACK = {
   what: 'Download',
   code: 'DOWNLOAD_FAILED',
@@ -649,6 +658,7 @@ export function createHandler({
       // No padding here: a read is quick, so the http status carries the outcome.
       const { status, error: apiErr } = toApiError(error, request.url, CONTENT_FALLBACK);
       stats.errors[apiErr.code] = (stats.errors[apiErr.code] ?? 0) + 1;
+      await recordWebFailure('content', error, apiErr, request.url);
       throw new AppError(apiErr.message, apiErr.code, status);
     }
     stats.content[result.source] = (stats.content[result.source] ?? 0) + 1;
@@ -679,13 +689,14 @@ export function createHandler({
         stats.lanes[result.lane] = (stats.lanes[result.lane] ?? 0) + 1;
         return { status: 200, body: result };
       })
-      .catch(error => {
+      .catch(async error => {
         if (signal.aborted) {
           stats.cancelled = (stats.cancelled ?? 0) + 1;
           return { status: 499, body: { error: { code: 'CANCELLED', message: 'cancelled.' } } };
         }
         const { status, error: apiErr } = toApiError(error, job.url);
         stats.errors[apiErr.code] = (stats.errors[apiErr.code] ?? 0) + 1;
+        await recordWebFailure('download', error, apiErr, job.url);
         return { status, body: { error: apiErr } };
       });
     let timer;

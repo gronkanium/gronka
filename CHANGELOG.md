@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.4](https://github.com/gronkanium/gronka/compare/v6.3.3...v6.3.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **jobs:** a timed-out job records what was still running, and stops trying extractors ([3f752b9](https://github.com/gronkanium/gronka/commit/3f752b9c5dcfcab24b985cd7e97d6ea315e0ed71))
+
 ## [6.3.3](https://github.com/gronkanium/gronka/compare/v6.3.2...v6.3.3) (2026-12-08)
 
 

@@ -10,7 +10,7 @@ COPY package.json bun.lock ./
 # Install all dependencies (including devDependencies for building webui).
 # --frozen-lockfile makes a lockfile that drifted from package.json fail the build here
 # rather than silently resolving something different from what CI tested.
-RUN bun install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 
 # Copy application source code
 COPY src/ ./src/
@@ -25,7 +25,7 @@ RUN bun run build:webui
 # that gets copied into the runtime stage. --ignore-scripts because the "prepare" script runs
 # husky, a devDependency that is absent from a production tree (and pointless in a container
 # with no .git) - without it this step dies with exit 127.
-RUN rm -rf node_modules && bun install --frozen-lockfile --production --ignore-scripts
+RUN --mount=type=cache,target=/root/.bun/install/cache rm -rf node_modules && bun install --frozen-lockfile --production --ignore-scripts
 
 # Stage 2: Runtime - Minimal production image
 FROM oven/bun:1.4-debian AS runtime

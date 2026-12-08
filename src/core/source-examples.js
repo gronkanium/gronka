@@ -47,11 +47,6 @@ export const SOURCE_EXAMPLES = [
     expect: { type: 'video' },
   },
   {
-    site: 'vimeo',
-    url: 'https://vimeo.com/76979871',
-    expect: { type: 'video' },
-  },
-  {
     site: '9gag',
     url: 'https://9gag.com/gag/ae5Ag7B',
     expect: { type: 'video' },

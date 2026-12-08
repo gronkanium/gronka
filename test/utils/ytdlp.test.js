@@ -35,22 +35,6 @@ describe('ytdlp utilities', () => {
     assert.strictEqual(canonicalYtdlpUrl(other), other);
   });
 
-  test('vimeo pages go through the player, which needs no login', () => {
-    const player = 'https://player.vimeo.com/video/76979871';
-    assert.strictEqual(canonicalYtdlpUrl('https://vimeo.com/76979871'), player);
-    assert.strictEqual(canonicalYtdlpUrl('https://www.vimeo.com/76979871?share=copy'), player);
-    assert.strictEqual(canonicalYtdlpUrl('https://vimeo.com/channels/staffpicks/76979871'), player);
-    assert.strictEqual(
-      canonicalYtdlpUrl('https://vimeo.com/76979871/3a1b2c3d4e'),
-      `${player}?h=3a1b2c3d4e`
-    );
-    assert.strictEqual(canonicalYtdlpUrl(player), player);
-    assert.strictEqual(
-      canonicalYtdlpUrl('https://vimeo.com/user12345'),
-      'https://vimeo.com/user12345'
-    );
-  });
-
   test('keeps the creator in Snapchat spotlight links, the bare page has no video data', () => {
     const link = 'https://www.snapchat.com/@nasa/spotlight/W7_EDlXWTBiX';
     assert.strictEqual(canonicalYtdlpUrl(link), link);
@@ -244,7 +228,6 @@ describe('ytdlp utilities', () => {
       );
       assert.strictEqual(getYtdlpSite('https://kick.com/user/clips/x'), 'Kick');
       assert.strictEqual(getYtdlpSite('https://coub.com/view/x'), 'Coub');
-      assert.strictEqual(getYtdlpSite('https://vimeo.com/76979871'), 'Vimeo');
       assert.strictEqual(getYtdlpSite('https://9gag.com/gag/ae5Ag7B'), '9GAG');
       assert.strictEqual(getYtdlpSite('https://rumble.com/v123-title.html'), 'Rumble');
       assert.strictEqual(getYtdlpSite('https://rumble.com/v1abc-thing.html'), 'Rumble');

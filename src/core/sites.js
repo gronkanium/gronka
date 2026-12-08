@@ -79,7 +79,6 @@ export const SITES = [
   { id: 'imgur', name: 'Imgur', category: 'video', hosts: ['imgur.com'], ytdlp: true },
   { id: 'kick', name: 'Kick', category: 'video', hosts: ['kick.com'], ytdlp: true },
   { id: 'coub', name: 'Coub', category: 'video', hosts: ['coub.com'], ytdlp: true },
-  { id: 'vimeo', name: 'Vimeo', category: 'video', hosts: ['vimeo.com'], ytdlp: true },
   { id: '9gag', name: '9GAG', category: 'social', hosts: ['9gag.com'], ytdlp: true },
   { id: 'rumble', name: 'Rumble', category: 'video', hosts: ['rumble.com'], ytdlp: true },
   {

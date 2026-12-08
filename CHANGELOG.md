@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.3](https://github.com/gronkanium/gronka/compare/v6.3.2...v6.3.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **web:** a failed gronka.dev download or read leaves a failure record, like the bot ([2b1c6f5](https://github.com/gronkanium/gronka/commit/2b1c6f515166a0ac816028a51ba28034e3be22c4))
+
 ## [6.3.2](https://github.com/gronkanium/gronka/compare/v6.3.1...v6.3.2) (2026-12-08)
 
 

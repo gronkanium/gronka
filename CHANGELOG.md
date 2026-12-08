@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.1.0](https://github.com/gronkanium/gronka/compare/v6.0.0...v6.1.0) (2026-12-08)
+
+
+### Features
+
+* **download:** try any site yt-dlp or gallery-dl can read, not only listed ones ([c389795](https://github.com/gronkanium/gronka/commit/c3897958b54ac31e9f15b62ba63770373e8c7b8c))
+
 ## [6.0.0](https://github.com/gronkanium/gronka/compare/v5.4.0...v6.0.0) (2026-12-08)
 
 

@@ -178,6 +178,24 @@ describe('interaction helpers', () => {
       assert.strictEqual(result, false, 'Should return false on expired interaction');
     });
 
+    test('an expired defer records whether it arrived late or we answered late', async () => {
+      const now = Date.now();
+      const interaction = {
+        replied: false,
+        deferred: false,
+        createdTimestamp: now - 3000,
+        receivedAt: now - 2900,
+        deferReply: async () => {
+          throw Object.assign(new Error('Unknown interaction'), { code: 10062 });
+        },
+      };
+
+      await safeInteractionDeferReply(interaction);
+      const [step] = interaction.deliveryError.trail;
+      assert.strictEqual(step.step, 'acknowledge');
+      assert.match(step.error, /^arrived 100 ms old, deferred at 3\d{3} ms, refused after \d+ ms$/);
+    });
+
     test('returns true on successful defer', async () => {
       const interaction = {
         replied: false,

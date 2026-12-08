@@ -109,9 +109,9 @@ export async function safeInteractionDeferReply(interaction, options = {}) {
   } catch (error) {
     interaction.deliveryError = error;
     if (error.code === 10062) {
-      logger.warn(
-        `Discord expired the interaction before it was acknowledged (${sentAt - interaction.createdTimestamp} ms old when sent, refused after ${Date.now() - sentAt} ms)`
-      );
+      const age = `arrived ${interaction.receivedAt - interaction.createdTimestamp} ms old, deferred at ${sentAt - interaction.createdTimestamp} ms, refused after ${Date.now() - sentAt} ms`;
+      error.trail = [{ step: 'acknowledge', error: age }];
+      logger.warn(`Discord expired the interaction before it was acknowledged (${age})`);
     } else if (error.code === 40060) {
       logger.debug(
         `Interaction expired or already acknowledged when deferring reply: ${error.message}`

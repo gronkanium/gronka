@@ -270,9 +270,10 @@ client.once(Events.ClientReady, async readyClient => {
   }
 });
 
-client.on(Events.InteractionCreate, interaction =>
-  withJobDir(() => handleInteraction(interaction))
-);
+client.on(Events.InteractionCreate, interaction => {
+  interaction.receivedAt = Date.now();
+  return withJobDir(() => handleInteraction(interaction));
+});
 
 async function handleInteraction(interaction) {
   try {

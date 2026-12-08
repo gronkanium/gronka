@@ -57,6 +57,7 @@ download media from a social media link or direct file link.
 
 - works with social media platforms (twitter, tiktok, instagram, etc.) if cobalt is enabled
 - also works with direct media urls
+- a link from a site that isn't listed is tried with yt-dlp and gallery-dl's own site extractors, then as a plain file
 - embed-fixer mirror urls are rewritten to the canonical site before downloading: fxtwitter.com, fixupx.com, twittpr.com, pxtwitter.com, vxtwitter.com, fixvx.com, cunnyx.com, girlcockx.com, and stupidpenisx.com all map to twitter.com; fxbsky.app maps to bsky.app
 - youtube downloads are handled by yt-dlp; a video over the size limit can still be grabbed as a clip with `start`/`end`. live streams are refused until they end
 - age-restricted tiktok posts fall back from cobalt to yt-dlp, which needs a cookies file, see `YTDLP_COOKIES_PATH` in [[Configuration]]

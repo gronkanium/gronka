@@ -153,8 +153,4 @@ yt-dlp --version
 
 ### unsupported platforms
 
-if a platform isn't supported:
-
-- check cobalt documentation for supported platforms
-- cobalt may need updates for new platforms
-- you can still use `/convert` with direct media urls
+a link from a site gronka doesn't list is tried with yt-dlp's site extractors (its generic extractor stays off), then gallery-dl's, then as a plain file. if none of them can read it, the reply says the site isn't supported yet.

@@ -109,7 +109,8 @@ export async function downloadDirectMedia(url, client = null, options = {}) {
       new ValidationError(
         drivePrivate
           ? 'that google drive file is not shared publicly. set it to anyone with the link, then try again.'
-          : 'that link does not point to a video, image or audio file.'
+          : 'that link does not point to a video, image or audio file.',
+        'NOT_MEDIA'
       ),
       `${host} answered ${fileData.contentType || 'no content type'}`
     );

@@ -802,7 +802,7 @@ if (!mocksSupported) {
     });
 
     test('an unsupported site points to the list of supported sites, the record is unchanged', async () => {
-      const url = `https://example.org/page-${Date.now()}`;
+      const url = `https://vimeo.com/${Date.now()}`;
       const since = Date.now();
       const { interaction, calls } = downloadInteraction(url);
       await handleDownloadCommand(interaction);

@@ -9,10 +9,10 @@ import { acquireMedia } from '../../core/acquire-media.js';
 import { routeFor } from '../../core/sources.js';
 import { readLink, prepareLink } from '../../core/intake.js';
 
-// Known sites take /download's path (yt-dlp with its session, site extractors); others are plain files.
+// Listed sites take /download's path (yt-dlp with its session, site extractors); others are plain files.
 async function fetchLink(url, client) {
   const source = isDiscordCdnUrl(url) ? null : routeFor(url);
-  if (!source || source.id === 'direct') {
+  if (!source || source.id === 'direct' || source.id === 'unlisted') {
     return downloadDirectMedia(url, client);
   }
   const result = await acquireMedia(url, { client, urlOnly: false, collection: false });

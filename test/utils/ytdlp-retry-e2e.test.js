@@ -556,6 +556,59 @@ if (!mocksSupported) {
     }
   });
 
+  describe('a site gronka does not list', () => {
+    const url = 'https://unlisted-site.invalid/watch/1';
+    const failsWith = text => child => {
+      child.stderr.emit('data', Buffer.from(text));
+      child.emit('close', 1);
+    };
+
+    test('goes to yt-dlp with the generic extractor still off', async () => {
+      spawnCallLog = [];
+      spawnBehaviors = [success];
+      const result = await acquireMedia(url, { urlOnly: false });
+      assert.strictEqual(result.downloadMethod, 'ytdlp');
+      const args = spawnCallLog[0].args;
+      assert.strictEqual(args[args.indexOf('--ies') + 1], 'default,-generic');
+    });
+
+    test('a site failure reads as unsupported and keeps the real reason', async () => {
+      spawnCallLog = [];
+      spawnBehaviors = Array(4).fill(
+        failsWith('ERROR: [Foo] 1: Unable to download webpage: HTTP Error 403: Forbidden')
+      );
+      const error = await acquireMedia(url, { urlOnly: false }).catch(caught => caught);
+      assert.strictEqual(error.name, 'ValidationError');
+      assert.strictEqual(error.code, 'UNLISTED_SITE');
+      assert.match(error.trail[0].error, /HTTP Error 403/);
+      assert.ok(error.cause);
+    });
+
+    test('a link no extractor knows says the site is not supported', async () => {
+      spawnCallLog = [];
+      spawnBehaviors = [
+        failsWith('ERROR: Unsupported URL: https://unlisted-site.invalid/watch/1'),
+        failsWith("[gallery-dl][error] Unsupported URL 'https://unlisted-site.invalid/watch/1'"),
+      ];
+      const error = await acquireMedia(url, { urlOnly: false }).catch(caught => caught);
+      assert.strictEqual(error.code, 'UNLISTED_SITE');
+      assert.deepStrictEqual(
+        error.trail.map(t => t.step),
+        ['yt-dlp', 'gallery-dl', 'direct file']
+      );
+    });
+
+    test("the user's own problem keeps its message", async () => {
+      spawnCallLog = [];
+      spawnBehaviors = [
+        failsWith('ERROR: Unsupported URL: https://unlisted-site.invalid/watch/1'),
+        failsWith('[unlisted][error] AuthRequired: login required'),
+      ];
+      const error = await acquireMedia(url, { urlOnly: false }).catch(caught => caught);
+      assert.match(error.message, /logged in accounts/);
+    });
+  });
+
   describe('live streams', () => {
     const prints = line => child => {
       child.stdout.emit('data', Buffer.from(`${line}\n`));

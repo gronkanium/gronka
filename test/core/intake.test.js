@@ -55,6 +55,7 @@ describe('link intake', () => {
       (await refusalFor('https://discord.com/channels/1/2/3')).reason,
       'discord_message_link'
     );
-    assert.equal((await refusalFor('https://example.com/page')).reason, 'invalid_social_media_url');
+    assert.equal(await refusalFor('https://example.com/page'), null);
+    assert.equal((await refusalFor('https://vimeo.com/123')).reason, 'invalid_social_media_url');
   });
 });

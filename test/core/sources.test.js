@@ -58,7 +58,12 @@ const ROUTED = [
   ['https://spotify.link/AbC', 'spotify'],
   ['https://music.apple.com/us/album/a/1?i=2', 'applemusic'],
   ['https://music.apple.com/gb/song/a/2', 'applemusic'],
-  ['https://example.com/page', null],
+  ['https://example.com/page', 'unlisted'],
+  ['https://www.loom.com/share/abc', 'unlisted'],
+  ['https://vimeo.com/123', null],
+  ['https://player.vimeo.com/video/123', null],
+  ['https://9gag.com/gag/abc', null],
+  ['https://discord.com/channels/1/2/3', null],
 ];
 
 afterAll(() => setSetting('source_routes', '{}'));

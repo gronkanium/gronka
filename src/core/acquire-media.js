@@ -61,6 +61,10 @@ const { cobaltApiUrl: COBALT_API_URL } = botConfig;
 
 // A site extractor's gone or refused answer stops the chain; cobalt's never does (a TikTok US-CDN 404 reads as gone).
 const GONE = ['CONTENT_GONE', 'CLIP_NOT_PUBLISHED'];
+// An unlisted site nothing could read is the user's unsupported link, not our defect; the cause keeps why.
+const unlisted = cause =>
+  new ValidationError("this site isn't supported yet.", 'UNLISTED_SITE', 400, { cause });
+
 const worthAnotherSource = (engine, error) =>
   engine.id === 'cobalt' ||
   error.code === 'YTDLP_UNSUPPORTED_URL' ||
@@ -173,7 +177,7 @@ export async function acquireMedia(
     : redditImages?.length > 0
       ? { id: 'reddit', name: 'Reddit', extract: () => downloadRedditSlides(redditImages) }
       : null;
-  const { engines: routed, disabled } = await chainFor(url);
+  const { route, engines: routed, disabled } = await chainFor(url);
   if (!local && disabled) {
     throw new ValidationError(disabled.disabledMessage(url));
   }
@@ -305,7 +309,10 @@ export async function acquireMedia(
       }
     }
     const fresh = gone && isFreshPost(url, Date.now(), describeCause(rootCause(lastError)));
-    throw fail(fresh ? notPublishedYet(lastError) : (sessionRefused ?? lastError));
+    const final = fresh ? notPublishedYet(lastError) : (sessionRefused ?? lastError);
+    const nothingRead =
+      !gone && (final.code === 'NOT_MEDIA' || !(final instanceof ValidationError));
+    throw fail(route?.id === 'unlisted' && nothingRead ? unlisted(final) : final);
   }
 
   const track = soundcloud && (await soundcloud);

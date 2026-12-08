@@ -37,9 +37,10 @@ function googleTarget(url, host) {
   if (!isGoogle(host)) return null;
   const { pathname, searchParams } = new URL(url);
   if (pathname === '/imgres') {
-    // A video result's imgurl is its thumbnail, so a page a source can read wins.
+    // A video result's imgurl is its thumbnail, so a page a listed source can read wins.
     const page = valid(searchParams.get('imgrefurl'));
-    return page && routeFor(page) ? page : valid(searchParams.get('imgurl'));
+    const route = page && routeFor(page);
+    return route && route.id !== 'unlisted' ? page : valid(searchParams.get('imgurl'));
   }
   return pathname === '/url' ? valid(searchParams.get('q') ?? searchParams.get('url')) : null;
 }

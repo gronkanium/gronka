@@ -45,7 +45,8 @@ import { isTiktokContentUrl } from '../content/tiktok.js';
 import { isTwitterContentUrl } from '../content/twitter.js';
 import { hostOf, hostUnder } from '../utils/url-host.js';
 import { readSetting } from '../utils/settings.js';
-import { siteHosts } from './sites.js';
+import { SITES, siteHosts } from './sites.js';
+import { isDiscordMessageLink } from '../utils/discord-cdn.js';
 
 const {
   cobaltEnabled: COBALT_ENABLED,
@@ -363,6 +364,25 @@ export const ROUTES = [
     chain: [step('cobalt'), step('ytdlp')],
   },
 ];
+
+// yt-dlp has extractors for these, but they fail here (Vimeo 401s, 9GAG 403s, gelbooru wants a key) or pick one file of hundreds (guro.cx threads).
+const REFUSED_HOSTS = ['vimeo.com', '9gag.com', 'gelbooru.com', 'guro.cx'];
+const LISTED_HOSTS = [
+  ...SITES.flatMap(site => site.hosts),
+  ...ROUTES.flatMap(route => route.services ?? []).flatMap(service => service.hosts),
+  ...REFUSED_HOSTS,
+];
+
+// Every other site: yt-dlp and gallery-dl site extractors (yt-dlp's generic stays off), then a plain file.
+ROUTES.push({
+  id: 'unlisted',
+  name: 'Unlisted sites',
+  owns: url => {
+    const host = hostOf(url);
+    return Boolean(host) && !hostUnder(host, LISTED_HOSTS) && !isDiscordMessageLink(url);
+  },
+  chain: [step('ytdlp'), step('gallery-dl'), step('direct')],
+});
 
 const routesById = new Map(ROUTES.map(route => [route.id, route]));
 export const routeById = id => routesById.get(id) ?? null;

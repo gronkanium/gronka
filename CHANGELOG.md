@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.1](https://github.com/gronkanium/gronka/compare/v6.3.0...v6.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **download:** retry a region-locked TikTok post from the country its uploader posts from ([d99bce8](https://github.com/gronkanium/gronka/commit/d99bce8aa7ca45ff32937afbbf977fa6a767e929))
+* **trim:** read a semicolon typed for a colon in start and end times ([bed058b](https://github.com/gronkanium/gronka/commit/bed058bcc22cc44ddddd3197607e8695e5b8d57c))
+
 ## [6.3.0](https://github.com/gronkanium/gronka/compare/v6.2.1...v6.3.0) (2026-12-08)
 
 

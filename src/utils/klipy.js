@@ -88,7 +88,7 @@ export function extractMediaUrl(html) {
   }
 
   // Klipy pages publish both an MP4 and an animated GIF. Preserve the source's GIF semantics;
-  // converting that page to an MP4 makes downstream GIF handling and /optimize reject it.
+  // converting that page to an MP4 makes downstream GIF handling reject it.
   if (gifImage) return gifImage;
   if (video) return video;
   return image;

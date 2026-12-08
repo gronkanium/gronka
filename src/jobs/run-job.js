@@ -1,6 +1,5 @@
 import { processDownload } from '../commands/download.js';
 import { runConvertJob } from '../commands/convert.js';
-import { runOptimizeJob } from '../commands/optimize.js';
 import { withJobDir } from '../utils/media-file.js';
 
 const RUNNERS = {
@@ -14,7 +13,6 @@ const RUNNERS = {
       a.galleryOptions ?? {}
     ),
   convert: (interaction, args, job) => runConvertJob(interaction, args, job.id),
-  optimize: (interaction, args) => runOptimizeJob(interaction, args),
 };
 
 export function runMediaJob(interaction, job, { signal, deadline } = {}) {

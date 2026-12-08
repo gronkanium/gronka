@@ -23,11 +23,6 @@ export const commands = [
     ...everywhere,
   },
   {
-    name: 'optimize',
-    type: 3, // MESSAGE type (right-click on message)
-    ...everywhere,
-  },
-  {
     name: 'convert',
     description: 'convert video, audio or images: choose a compatible output format',
     type: 1, // CHAT_INPUT type (slash command)
@@ -83,36 +78,6 @@ export const commands = [
           'end time for video, audio or animation, in seconds or as a timestamp (e.g. 90 or 1:30)',
         type: 3, // STRING type (accepts seconds or MM:SS / HH:MM:SS timestamps)
         required: false,
-      },
-    ],
-    ...everywhere,
-  },
-  {
-    name: 'optimize',
-    description: 'optimize a gif to reduce its file size',
-    type: 1, // CHAT_INPUT type (slash command)
-    options: [
-      {
-        name: 'file',
-        description: 'the gif file to optimize',
-        type: 11, // ATTACHMENT type
-        required: false,
-        file_types: ['.gif'],
-      },
-      {
-        name: 'link',
-        description: 'link to a gif to optimize',
-        type: 3, // STRING type
-        required: false,
-      },
-      {
-        name: 'lossy',
-        description:
-          'lossy compression level (0-100, default: 35). higher = more compression, lower quality',
-        type: 10, // NUMBER type
-        required: false,
-        min_value: 0,
-        max_value: 100,
       },
     ],
     ...everywhere,
@@ -212,11 +177,9 @@ if (import.meta.main) {
     console.log('context menu commands:');
     console.log('  • convert');
     console.log('  • download');
-    console.log('  • optimize');
 
     console.log('\nslash commands:');
     console.log('  • /convert');
-    console.log('  • /optimize');
     console.log('  • /download');
     console.log('  • /info');
 

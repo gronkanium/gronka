@@ -10,7 +10,7 @@ import { Client, MessageFlags, ModalSubmitFields, ModalSubmitInteraction } from 
 import { createFakeInteraction } from '../helpers/fake-interaction.js';
 import { mediaFromBytes } from '../helpers/media.js';
 
-// Full-pipeline E2E for /convert and /optimize: only the network download is mocked, ffmpeg,
+// Full-pipeline E2E for /convert: only the network download is mocked, ffmpeg,
 // gifsicle, storage, the database and the Discord reply path are real. See download-e2e for why
 // the mocks are gated on GRONKA_E2E.
 const mocksSupported = process.env.GRONKA_E2E === 'true';
@@ -21,8 +21,6 @@ const skipGifsicle = !hasGifsicle && !process.env.CI;
 const fixtures = {};
 let handleConvertCommand;
 let handleConvertContextMenu;
-let handleOptimizeCommand;
-let handleOptimizeContextMenuCommand;
 let runMediaJob;
 let JOBS_ROOT;
 let handleConvertInteraction;
@@ -215,7 +213,7 @@ async function chooseFrom(calls, work, format = 'gif') {
 }
 
 if (!mocksSupported) {
-  describe('convert and optimize (full-pipeline E2E)', () => {
+  describe('convert (full-pipeline E2E)', () => {
     test.skip('module mocks are e2e-only (run via bun run test:e2e)', () => {});
   });
 } else {
@@ -298,8 +296,6 @@ if (!mocksSupported) {
 
     ({ handleConvertCommand, handleConvertContextMenu } =
       await import('../../src/commands/convert.js'));
-    ({ handleOptimizeCommand, handleOptimizeContextMenuCommand } =
-      await import('../../src/commands/optimize.js'));
     ({ runMediaJob } = await import('../../src/jobs/run-job.js'));
     ({ JOBS_ROOT } = await import('../../src/utils/media-file.js'));
     ({ handleConvertInteraction } = await import('../../src/commands/convert-picker.js'));
@@ -790,7 +786,7 @@ if (!mocksSupported) {
       const { interaction, calls } = commandInteraction('cv-modal-file', { start: '1', end: '3' });
       await handleConvertCommand(interaction);
       const submit = modalSubmit(calls.showModal[0], { file: attachmentOf('vid-modal') });
-      await handleModalSubmit(submit.interaction, new Map());
+      await handleModalSubmit(submit.interaction);
       const [file] = firstReply(submit.calls).files;
       assert.ok(isGif(file.attachment));
       const seconds = probeSeconds(file.attachment, '.gif');
@@ -803,10 +799,7 @@ if (!mocksSupported) {
       const submit = modalSubmit(calls.showModal[0], {
         link: 'here https://example.com/vid-modal-link.mp4',
       });
-      const selected = await chooseFrom(
-        submit.calls,
-        handleModalSubmit(submit.interaction, new Map())
-      );
+      const selected = await chooseFrom(submit.calls, handleModalSubmit(submit.interaction));
       assert.ok(isGif(firstReply(selected.calls).files[0].attachment));
     });
 
@@ -815,44 +808,13 @@ if (!mocksSupported) {
       const { interaction, calls } = commandInteraction('cv-modal-empty');
       await handleConvertCommand(interaction);
       const submit = modalSubmit(calls.showModal[0]);
-      await handleModalSubmit(submit.interaction, new Map());
+      await handleModalSubmit(submit.interaction);
       assert.strictEqual(
         submit.calls.reply[0].content,
         'please provide a video, audio or image attachment, or a URL to a media file.'
       );
       assert.strictEqual(submit.calls.reply[0].flags, MessageFlags.Ephemeral);
       const [alert] = await alertsSince('convert', since);
-      assert.strictEqual(alert.errorClass, 'missing_input');
-    });
-
-    test('/optimize with nothing asks for a gif', async () => {
-      const { interaction, calls } = commandInteraction('op-modal', { lossy: 40 });
-      await handleOptimizeCommand(interaction);
-      assert.strictEqual(calls.reply.length, 0);
-      const fields = calls.showModal[0].toJSON().components.map(label => label.component);
-      assert.deepStrictEqual(fields[0].file_types, ['image']);
-    });
-
-    test.skipIf(skipGifsicle)('a gif from the optimize modal is optimized', async () => {
-      const { interaction, calls } = commandInteraction('op-modal-gif', { lossy: 40 });
-      await handleOptimizeCommand(interaction);
-      const submit = modalSubmit(calls.showModal[0], { file: attachmentOf('anim-modal') });
-      await handleModalSubmit(submit.interaction, new Map());
-      assert.ok(isGif(firstReply(submit.calls).files[0].attachment));
-      assert.match(firstReply(submit.calls).content, /^-# .*→/);
-    });
-
-    test('an empty optimize modal gets the curated refusal', async () => {
-      const since = Date.now();
-      const { interaction, calls } = commandInteraction('op-modal-empty');
-      await handleOptimizeCommand(interaction);
-      const submit = modalSubmit(calls.showModal[0]);
-      await handleModalSubmit(submit.interaction, new Map());
-      assert.strictEqual(
-        submit.calls.reply[0].content,
-        'please provide either a gif attachment or a URL to a gif file.'
-      );
-      const [alert] = await alertsSince('optimize', since);
       assert.strictEqual(alert.errorClass, 'missing_input');
     });
 
@@ -909,31 +871,8 @@ if (!mocksSupported) {
       assert.strictEqual(calls.reply.length, 0);
       assert.strictEqual((await alertsSince('convert', since)).length, 0);
       const submit = modalSubmit(calls.showModal[0], { file: attachmentOf('vid-ctx-form') });
-      const selected = await chooseFrom(
-        submit.calls,
-        handleModalSubmit(submit.interaction, new Map())
-      );
+      const selected = await chooseFrom(submit.calls, handleModalSubmit(submit.interaction));
       assert.ok(isGif(firstReply(selected.calls).files[0].attachment));
-    });
-
-    test('right-click optimize on a message without a gif opens the form; empty is refused', async () => {
-      const since = Date.now();
-      const { interaction, calls } = contextInteraction('op-ctx-form', 'optimize', [
-        attachmentOf('vid-not-gif'),
-      ]);
-      const pending = new Map();
-      await handleOptimizeContextMenuCommand(interaction, pending);
-      assert.strictEqual(pending.size, 0);
-      const fields = calls.showModal[0].toJSON().components.map(label => label.component);
-      assert.deepStrictEqual(fields[0].file_types, ['image']);
-      const submit = modalSubmit(calls.showModal[0]);
-      await handleModalSubmit(submit.interaction, pending);
-      assert.strictEqual(
-        submit.calls.reply[0].content,
-        'please provide either a gif attachment or a URL to a gif file.'
-      );
-      const [alert] = await alertsSince('optimize', since);
-      assert.strictEqual(alert.errorClass, 'missing_input');
     });
   });
 
@@ -944,7 +883,6 @@ if (!mocksSupported) {
     for (const [kind, url] of [
       ['convert', 'https://example.com/vid-worker.mp4'],
       ['convert', 'https://example.com/page-worker'],
-      ['optimize', 'https://example.com/anim-worker.gif'],
     ]) {
       test(`${kind} ${url.split('/').pop()}: leaves no file behind`, async () => {
         const before = await jobDirs();
@@ -953,85 +891,5 @@ if (!mocksSupported) {
         assert.deepStrictEqual(await jobDirs(), before);
       });
     }
-  });
-
-  describe('/optimize (full-pipeline E2E)', () => {
-    test.skipIf(skipGifsicle)('gif attachment: optimized gif attached', async () => {
-      const { interaction, calls } = commandInteraction(`op-gif-${Date.now()}`, {
-        file: attachmentOf('anim'),
-      });
-      await handleOptimizeCommand(interaction);
-      assert.ok(isGif(firstReply(calls).files[0].attachment));
-      assert.match(firstReply(calls).content, /^-# .*→.*(?:smaller|larger|unchanged)/);
-    });
-
-    test.skipIf(skipGifsicle)('non-gif attachment: converted to an optimized gif', async () => {
-      const { interaction, calls } = commandInteraction(`op-png-${Date.now()}`, {
-        file: attachmentOf('still'),
-      });
-      await handleOptimizeCommand(interaction);
-      assert.ok(isGif(firstReply(calls).files[0].attachment));
-      assert.match(firstReply(calls).content, /^-# .*→.*(?:smaller|larger|unchanged)/);
-    });
-
-    test.skipIf(skipGifsicle)('video attachment: converted to an optimized gif', async () => {
-      const { interaction, calls } = commandInteraction('op-video', {
-        file: attachmentOf('vid'),
-      });
-      await handleOptimizeCommand(interaction);
-      assert.ok(isGif(firstReply(calls).files[0].attachment));
-      assert.match(firstReply(calls).content, /^-# .*→.*(?:smaller|larger|unchanged)/);
-    });
-
-    test.skipIf(skipGifsicle)('file and URL: optimizes the attached gif', async () => {
-      const { interaction, calls } = commandInteraction('op-both', {
-        file: attachmentOf('anim'),
-        link: 'https://example.com/page.html',
-      });
-      await handleOptimizeCommand(interaction);
-      assert.ok(isGif(firstReply(calls).files[0].attachment));
-      assert.match(firstReply(calls).content, /^-# .*→.*(?:smaller|larger|unchanged)/);
-    });
-
-    test('lossy out of range: refused before any work', async () => {
-      const { interaction, calls } = commandInteraction(`op-lossy-${Date.now()}`, {
-        file: attachmentOf('anim'),
-        lossy: 101,
-      });
-      await handleOptimizeCommand(interaction);
-      assert.strictEqual(calls.reply[0].content, 'lossy level must be between 0 and 100.');
-    });
-
-    test.skipIf(skipGifsicle)('gif url: optimized on every run, nothing is cached', async () => {
-      const url = `https://example.com/anim-${Date.now()}.gif`;
-      for (const run of ['a', 'b']) {
-        const { interaction, calls } = commandInteraction(`op-url-${run}-${Date.now()}`, {
-          link: url,
-          lossy: 40,
-        });
-        await handleOptimizeCommand(interaction);
-        assert.ok(calls.editReply[0].files, `run ${run} attaches a freshly optimized gif`);
-      }
-    });
-
-    test('context menu on a gif: asks for the lossy level in a modal', async () => {
-      const cache = new Map();
-      const { interaction, calls } = contextInteraction(`op-ctx-${Date.now()}`, 'optimize', [
-        attachmentOf('anim'),
-      ]);
-      await handleOptimizeContextMenuCommand(interaction, cache);
-      assert.strictEqual(calls.showModal.length, 1);
-      assert.strictEqual(cache.size, 1);
-    });
-
-    test('context menu finds an embedded gif without message text', async () => {
-      const cache = new Map();
-      const { interaction, calls } = contextInteraction('op-embed', 'optimize', []);
-      const url = 'https://example.com/anim-embed.gif';
-      interaction.targetMessage.embeds = [{ image: { url } }];
-      await handleOptimizeContextMenuCommand(interaction, cache);
-      assert.strictEqual(calls.showModal.length, 1);
-      assert.strictEqual([...cache.values()][0].url, url);
-    });
   });
 }

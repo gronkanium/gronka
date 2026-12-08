@@ -7,7 +7,7 @@ import { ValidationError } from '../../utils/errors.js';
 
 const logger = createLogger('run-media-command');
 
-// The outcome and error reply shared by download/convert/optimize; delivery stays in each command on purpose.
+// The outcome and error reply shared by download/convert; delivery stays in each command on purpose.
 export function runMediaCommand(type, interaction, callback, options = {}) {
   const context = { ...(options.context || {}) };
   return withJobDir(() =>

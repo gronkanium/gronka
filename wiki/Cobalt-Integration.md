@@ -88,7 +88,7 @@ the bot handles both video and image downloads. for platforms that return multip
 
 ## long downloads
 
-every `/download`, `/convert` and `/optimize` reply is deferred: discord shows the bot thinking while a worker (or the bot itself, with `MEDIA_WORKERS=false`) runs the job, and the result replaces that reply. a job has until the discord interaction expires, about 15 minutes; past that the reply says it took too long. there is no separate queue message or notification.
+every `/download` and `/convert` reply is deferred: discord shows the bot thinking while a worker (or the bot itself, with `MEDIA_WORKERS=false`) runs the job, and the result replaces that reply. a job has until the discord interaction expires, about 15 minutes; past that the reply says it took too long. there is no separate queue message or notification.
 
 ## url-only mode
 

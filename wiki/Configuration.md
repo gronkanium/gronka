@@ -20,7 +20,7 @@ nothing about who uses it. files are processed in a temporary folder and deleted
 
 | key | default | what it does |
 | --- | --- | --- |
-| `MAX_VIDEO_SIZE` | 1 GB | largest file the bot downloads, converts or optimizes, in bytes (the webui setting overrides it) |
+| `MAX_VIDEO_SIZE` | 1 GB | largest file the bot downloads or converts, in bytes (the webui setting overrides it) |
 | `COBALT_ENABLED`, `COBALT_API_URL` | `true`, `http://cobalt:9000` | the cobalt instance downloads go through |
 | `YTDLP_ENABLED` | `true` | yt-dlp for youtube and the sites cobalt does not cover |
 | `YTDLP_QUALITY` | 1080p, landscape or portrait | yt-dlp format string |

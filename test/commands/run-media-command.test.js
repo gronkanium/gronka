@@ -18,7 +18,7 @@ describe('runMediaCommand (Discord lifecycle E2E)', () => {
   test('success: the callback reply is sent once and the wrapper does NOT reply again', async () => {
     const { interaction, calls } = createFakeInteraction();
 
-    await runMediaCommand('optimize', interaction, async () => {
+    await runMediaCommand('convert', interaction, async () => {
       // A command's success path replies itself; the wrapper must not reply again.
       await safeInteractionEditReply(interaction, {
         content: 'https://cdn.example.com/gifs/abc.gif',
@@ -46,7 +46,7 @@ describe('runMediaCommand (Discord lifecycle E2E)', () => {
   test('AppError: the curated, user-facing message is shown', async () => {
     const { interaction, calls } = createFakeInteraction();
 
-    await runMediaCommand('optimize', interaction, async () => {
+    await runMediaCommand('convert', interaction, async () => {
       throw new ValidationError('file too large. maximum size for gif files is 50mb.');
     });
 
@@ -156,7 +156,7 @@ describe('runMediaCommand (Discord lifecycle E2E)', () => {
   test('ctx carries the request context and nothing about the user', async () => {
     const { interaction } = createFakeInteraction();
     let seen = null;
-    await runMediaCommand('optimize', interaction, async ctx => {
+    await runMediaCommand('convert', interaction, async ctx => {
       seen = ctx;
     });
     assert.deepStrictEqual(Object.keys(seen), ['operationContext']);

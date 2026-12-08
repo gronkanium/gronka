@@ -12,7 +12,6 @@ import {
   handleConvertOffer,
   queueDownload,
 } from './commands/download.js';
-import { handleOptimizeCommand, handleOptimizeContextMenuCommand } from './commands/optimize.js';
 import { handleConvertCommand, handleConvertContextMenu } from './commands/convert.js';
 import { handleConvertInteraction } from './commands/convert-picker.js';
 import { handleInfoCommand } from './commands/info.js';
@@ -44,7 +43,7 @@ const { discordToken: DISCORD_TOKEN, clientId: CLIENT_ID } = botConfig;
 
 const { serverPort: SERVER_PORT, serverHost: SERVER_HOST } = serverConfig;
 
-// Optimize modal and download's convert button state; the file is re-fetched when it is used.
+// Download's convert button state; the file is re-fetched when it is used.
 const modalAttachmentCache = new Map();
 
 // Clean up modal cache entries older than 5 minutes
@@ -293,13 +292,11 @@ async function handleInteraction(interaction) {
         return;
       }
       if (interaction.isModalSubmit()) {
-        await handleModalSubmit(interaction, modalAttachmentCache);
+        await handleModalSubmit(interaction);
       }
     } else if (interaction.isMessageContextMenuCommand()) {
       if (interaction.commandName === 'download') {
         await handleDownloadContextMenuCommand(interaction, modalAttachmentCache);
-      } else if (interaction.commandName === 'optimize') {
-        await handleOptimizeContextMenuCommand(interaction, modalAttachmentCache);
       } else if (interaction.commandName === 'convert') {
         await handleConvertContextMenu(interaction);
       }
@@ -308,8 +305,6 @@ async function handleInteraction(interaction) {
 
       if (commandName === 'download') {
         await handleDownloadCommand(interaction);
-      } else if (commandName === 'optimize') {
-        await handleOptimizeCommand(interaction);
       } else if (commandName === 'convert') {
         await handleConvertCommand(interaction);
       } else if (commandName === 'info') {

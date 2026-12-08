@@ -20,7 +20,7 @@ async function fetchLink(url, client) {
   return Array.isArray(result.fileData) ? result.fileData[0] : result.fileData;
 }
 
-// The one way /convert and /optimize get their input, as {attachment, file, originalUrl}.
+// The one way /convert gets its input, as {attachment, file, originalUrl}.
 export async function fetchInput({ attachment, url }, client) {
   if (attachment) {
     return {

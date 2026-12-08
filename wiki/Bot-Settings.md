@@ -40,7 +40,7 @@ reply with the direct media url from cobalt instead of downloading/uploading, fo
 
 ### `max_video_size_mb`
 
-largest file the bot downloads, converts or optimizes, in mb. when the source reports a size, a file over it is refused before anything downloads; otherwise the download stops the moment it passes the limit.
+largest file the bot downloads or converts, in mb. when the source reports a size, a file over it is refused before anything downloads; otherwise the download stops the moment it passes the limit.
 
 **default:** `MAX_VIDEO_SIZE` (1024) · **range:** 50-2048
 

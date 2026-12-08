@@ -9,19 +9,15 @@ let sql;
 let api;
 let worker;
 
-const pngAttachment = {
-  url: 'https://cdn.discordapp.com/attachments/1/2/a.png',
-  name: 'a.png',
-  size: 10,
-  contentType: 'image/png',
-};
+// A link to a Discord message fails at input, so a job settles without any download.
+const messageLink = 'https://discord.com/channels/1/2/3';
 
 async function insertJob({ status, attempts = 0, heartbeatAge = 0, token }) {
   const now = Date.now();
   const [row] = await sql`
     INSERT INTO media_jobs (kind, args, reply, status, attempts, worker, created_at,
                             timestamp, heartbeat_at)
-    VALUES ('optimize', ${sql.json({ attachment: pngAttachment, commandSource: 'slash' })},
+    VALUES ('convert', ${sql.json({ url: messageLink, commandSource: 'slash' })},
             ${sql.json({ appId: 'app', token, expiresAt: now + 600_000 })},
             ${status}, ${attempts}, ${status === 'running' ? 'dead-worker' : null},
             ${now}, ${now}, ${status === 'running' ? now - heartbeatAge : null})
@@ -87,9 +83,9 @@ describe('media worker process', () => {
     });
     assert.ok(settled, 'all three jobs should finish and be deleted');
 
-    assert.match(editsFor('orphan').at(-1).body.content, /only works on gif/);
+    assert.match(editsFor('orphan').at(-1).body.content, /link to a discord message/);
     assert.match(editsFor('spent').at(-1).body.content, /interrupted/);
-    assert.match(editsFor('fresh').at(-1).body.content, /only works on gif/);
+    assert.match(editsFor('fresh').at(-1).body.content, /link to a discord message/);
 
     worker.kill('SIGTERM');
     assert.strictEqual(await worker.exited, 0, 'worker exits cleanly on SIGTERM');

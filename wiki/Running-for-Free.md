@@ -90,7 +90,7 @@ docker compose up -d
 docker compose run --rm app bun run register-commands
 ```
 
-invite the bot to your server with the invite url from step 2, and `/download`, `/convert`, and `/optimize` are live. see [[Quick-Start]] and [[Docker-Deployment]] for more detail on running and updating the stack.
+invite the bot to your server with the invite url from step 2, and `/download` and `/convert` are live. see [[Quick-Start]] and [[Docker-Deployment]] for more detail on running and updating the stack.
 
 ## staying at $0
 

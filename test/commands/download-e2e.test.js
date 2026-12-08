@@ -824,7 +824,7 @@ if (!mocksSupported) {
       await handleDownloadCommand(interaction);
       assert.strictEqual(
         calls.reply[0].content,
-        "that's a link to a discord message. right-click it and pick apps, then download, convert or optimize."
+        "that's a link to a discord message. right-click it and pick apps, then download or convert."
       );
       assert.strictEqual(calls.deferReply.length, 0);
       const alert = (await getAlerts({ command: 'download', startTime: since, limit: 50 }))

@@ -80,31 +80,6 @@ download media from a social media link or direct file link.
 /download link:https://example.com/video.mp4 start:10
 ```
 
-### `/optimize`
-
-optimize an existing gif to reduce file size.
-
-**parameters:**
-
-- `file` (attachment, optional) - the gif file to optimize
-- `link` (string, optional) - link to a gif file to optimize
-- `lossy` (integer, optional) - lossy compression level (0-100, default: 35)
-
-**usage:**
-
-- provide either a file attachment or a link; with neither, a form opens to upload a gif or paste a link
-- `lossy` level controls compression:
-  - 0-30: minimal compression, highest quality, larger files
-  - 30-60: balanced compression and quality (default: 35)
-  - 60-100: maximum compression, lower quality, smaller files
-
-**examples:**
-
-```
-/optimize file:<attach gif>
-/optimize link:https://example.com/gif.gif lossy:50
-```
-
 ### `/info`
 
 bot version, memory, uptime and queue status in one embed.
@@ -160,25 +135,9 @@ download media from a message.
 - downloads without conversion
 - a message with no link but a video, audio or image file gets a button to convert that file instead
 
-### optimize
-
-optimize a gif from a message.
-
-**usage:**
-
-1. right-click on a message containing a gif
-2. select "apps" → "optimize"
-3. a modal will appear to enter the lossy level (0-100)
-4. the bot will optimize the gif and reply with a link
-
-**notes:**
-
-- only works with gif files; a message without one opens a form to upload a gif or paste a link
-- lossy level can be customized via the modal
-
 ## file size limits
 
-one size limit covers every file the bot downloads, converts or optimizes: 1gb by default, set by the max download size webui setting (`MAX_VIDEO_SIZE` when it is unset). files over the discord attachment limit are sent as [[R2-Storage]] links.
+one size limit covers every file the bot downloads or converts: 1gb by default, set by the max download size webui setting (`MAX_VIDEO_SIZE` when it is unset). files over the discord attachment limit are sent as [[R2-Storage]] links.
 
 ## error messages
 

@@ -3,7 +3,7 @@ import { trackRequest, requestOutcome, succeed } from '../../utils/operations-tr
 import { replyWithCuratedError } from './command-errors.js';
 import { recordFailure } from '../../utils/failures.js';
 import { withJobDir, jobSignal } from '../../utils/media-file.js';
-import { ValidationError } from '../../utils/errors.js';
+import { ValidationError, withCause } from '../../utils/errors.js';
 
 const logger = createLogger('run-media-command');
 
@@ -29,7 +29,12 @@ async function runOperation(type, interaction, callback, options, context) {
       });
     }
   } catch (caught) {
-    const error = jobSignal()?.aborted ? jobSignal().reason : caught;
+    const reason = jobSignal()?.aborted ? jobSignal().reason : null;
+    // A timeout's record names what was still running when the clock ran out.
+    const error =
+      reason && reason !== caught
+        ? Object.assign(withCause(reason, caught), { trail: caught?.trail })
+        : caught;
     // The bot never deletes its own reply, so someone in the chat did: there is no one left to tell.
     if (error?.code === 'REPLY_DELETED') {
       logger.info(`${type} finished but its reply had been deleted, nothing to deliver to`);

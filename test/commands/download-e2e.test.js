@@ -573,6 +573,7 @@ if (!mocksSupported) {
     });
 
     test('a cancelled worker job stops acquisition and replies with the timeout reason', async () => {
+      const since = Date.now();
       const { interaction, calls } = createFakeInteraction({ deferred: true });
       const { AppError } = await import('../../src/utils/errors.js');
       const controller = new AbortController();
@@ -596,6 +597,11 @@ if (!mocksSupported) {
           calls.editReply.at(-1).content,
           'processing took too long. please try a smaller file or shorter clip.'
         );
+        const record = (await getAlerts({ command: 'download', startTime: since, limit: 50 }))
+          .map(row => JSON.parse(row.metadata))
+          .find(metadata => metadata.url === 'https://x.com/user/status/cancelled');
+        assert.strictEqual(record.code, 'JOB_TIMEOUT');
+        assert.match(record.cause, /transport cancelled/);
       } finally {
         clearTimeout(timer);
       }

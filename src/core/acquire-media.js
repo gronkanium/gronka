@@ -11,6 +11,7 @@ import { getCobaltMediaUrls, getRemoteContentLength } from '../utils/cobalt.js';
 import { canonicalizeMirrorUrl } from '../utils/mirror-links.js';
 import { getDisabledServiceLabel } from '../utils/download-services.js';
 import { ValidationError, describeCause, rootCause, notPublishedYet } from '../utils/errors.js';
+import { jobSignal } from '../utils/media-file.js';
 import { isFreshPost } from '../utils/post-age.js';
 import { BLOCKED_DESTINATION_MESSAGE, isPrivateHost } from '../utils/ssrf-guard.js';
 import { downloadFileFromUrl } from '../utils/file-downloader.js';
@@ -288,7 +289,8 @@ export async function acquireMedia(
       if (error.code === 'SESSION_REFUSED') sessionRefused ??= error;
       gone ||= GONE.includes(error.code);
       if (error.code === 'DRM_PROTECTED' && isSoundCloudUrl(url)) return viaMatch();
-      if (!worthAnotherSource(engine, error)) break;
+      // A timed-out job cannot use another extractor's answer.
+      if (!worthAnotherSource(engine, error) || jobSignal()?.aborted) break;
     }
   }
 

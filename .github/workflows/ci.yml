@@ -81,7 +81,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
       # severity threshold matches dependency-review's fail-on-severity
-      - run: bun audit --audit-level=moderate
+      - run: bun run check:audit
 
   validate-code:
     runs-on: ubuntu-latest

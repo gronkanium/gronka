@@ -365,8 +365,8 @@ export const ROUTES = [
   },
 ];
 
-// yt-dlp has extractors for these, but they fail here (Vimeo 401s, 9GAG 403s, gelbooru wants a key) or pick one file of hundreds (guro.cx threads).
-const REFUSED_HOSTS = ['vimeo.com', '9gag.com', 'gelbooru.com', 'guro.cx'];
+// gelbooru's API wants an account key; a guro.cx thread holds hundreds of files and /download returns one.
+const REFUSED_HOSTS = ['gelbooru.com', 'guro.cx'];
 const LISTED_HOSTS = [
   ...SITES.flatMap(site => site.hosts),
   ...ROUTES.flatMap(route => route.services ?? []).flatMap(service => service.hosts),

@@ -169,9 +169,16 @@ export function getYtdlpSite(url) {
   }
 }
 
+// yt-dlp's vimeo.com client needs a login; the player page serves the same public video without one.
+const VIMEO_PAGE =
+  /^https?:\/\/(?:www\.)?vimeo\.com\/(?:[^?#]*\/)?(\d+)(?:\/([\da-f]{6,}))?\/?(?:[?#]|$)/i;
+
 export function canonicalYtdlpUrl(url) {
   const shorty = /^https?:\/\/(?:[\w-]+\.)?pornhub\.com\/shorties\/(\w+)/i.exec(url);
-  return shorty ? `https://www.pornhub.com/view_video.php?viewkey=${shorty[1]}` : url;
+  if (shorty) return `https://www.pornhub.com/view_video.php?viewkey=${shorty[1]}`;
+  const vimeo = VIMEO_PAGE.exec(url);
+  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}${vimeo[2] ? `?h=${vimeo[2]}` : ''}`;
+  return url;
 }
 
 const noVideo = () => new NetworkError('this post has no video in it.', 'NO_VIDEO');

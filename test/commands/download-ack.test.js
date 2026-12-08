@@ -56,7 +56,7 @@ describe('download acknowledges Discord before any network work', () => {
   for (const [name, make, handler] of entries) {
     test(`${name}: a short link is deferred before it is resolved`, async () => {
       const { interaction, calls } = make('https://vm.tiktok.com/ZSack1/');
-      const deferredAtResolve = await resolvingTo('https://vimeo.com/123', {
+      const deferredAtResolve = await resolvingTo('https://gelbooru.com/index.php?id=1', {
         interaction,
         handler,
       });
@@ -66,7 +66,7 @@ describe('download acknowledges Discord before any network work', () => {
     });
 
     test(`${name}: a link that needs no lookup is still refused privately`, async () => {
-      const { interaction, calls } = make('https://vimeo.com/123');
+      const { interaction, calls } = make('https://gelbooru.com/index.php?id=1');
       const spy = spyOn(axios, 'get');
       try {
         await handler(interaction);

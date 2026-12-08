@@ -75,6 +75,8 @@ const MORE = [
   ['spotify', 'spotify', 'tracks, albums, playlists and podcast episodes as audio'],
   ['apple-music', 'apple music', 'songs and albums as audio', 'applemusic'],
   ['streamable', 'streamable', 'videos'],
+  ['vimeo', 'vimeo', 'videos'],
+  ['9gag', '9gag', 'videos'],
   ['dailymotion', 'dailymotion', 'videos'],
   ['imgur', 'imgur', 'videos'],
   ['giphy', 'giphy', 'gifs'],

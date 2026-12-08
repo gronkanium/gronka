@@ -42,6 +42,7 @@ describe('link intake', () => {
       'https://vk.com/video-34217658_456239169',
       'https://www.3movs.com/videos/362923/a/',
       'https://xcafe.com/gifs/a/',
+      'https://heavyfetish.com/videos/uniform-bondage-punishment/',
       await prepareLink('https://xhamster1.desi/videos/a-xhrGOij'),
     ]) {
       assert.equal(await refusalFor(url), null, url);

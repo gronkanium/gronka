@@ -195,6 +195,13 @@ export const SITES = [
     ytdlp: { ies: 'default' },
   },
   {
+    id: 'heavyfetish',
+    name: 'HeavyFetish',
+    category: 'adult',
+    hosts: ['heavyfetish.com'],
+    ytdlp: { ies: 'default', args: ['--replace-in-metadata', 'title', ' \\| HeavyFetish$', ''] },
+  },
+  {
     id: 'hentaihaven',
     name: 'Hentai Haven',
     category: 'adult',

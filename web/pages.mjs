@@ -113,6 +113,7 @@ const OTHER_SITES = [
   'gayporno.fm',
   '3movs',
   'xcafe',
+  'heavyfetish',
   'hentai haven',
   'rule34.xxx',
   'nhentai',

@@ -187,6 +187,11 @@ export const SOURCE_EXAMPLES = [
     expect: { type: 'video' },
   },
   {
+    site: 'heavyfetish',
+    url: 'https://heavyfetish.com/videos/63972/marina-diaper-and-overalls/',
+    expect: { type: 'video' },
+  },
+  {
     site: 'gayporno',
     url: 'https://gayporno.fm/under-the-surface-with-ryder_2944736.html',
     expect: { type: 'video' },

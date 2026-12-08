@@ -2,31 +2,30 @@ import { REST, Routes } from 'discord.js';
 import dotenv from 'dotenv';
 import { OUTPUT_FORMATS } from './utils/output-formats.js';
 
+// Server and user installs (integration_types), in servers, bot DMs and other DMs (contexts), for everyone.
+const everywhere = {
+  default_member_permissions: null,
+  dm_permission: true,
+  integration_types: [0, 1],
+  contexts: [0, 1, 2],
+};
+
 // Define the commands
 export const commands = [
   {
     name: 'convert',
     type: 3, // MESSAGE type (right-click on message)
-    default_member_permissions: null, // Available to everyone
-    dm_permission: true, // Enable in DMs
-    integration_types: [1], // USER_INSTALL - allows users to install the bot directly
-    contexts: [0, 1, 2], // GUILD (0), BOT_DM (1), PRIVATE_CHANNEL (2) - enables command usage in all contexts
+    ...everywhere,
   },
   {
     name: 'download',
     type: 3, // MESSAGE type (right-click on message)
-    default_member_permissions: null, // Available to everyone
-    dm_permission: true, // Enable in DMs
-    integration_types: [1], // USER_INSTALL - allows users to install the bot directly
-    contexts: [0, 1, 2], // GUILD (0), BOT_DM (1), PRIVATE_CHANNEL (2) - enables command usage in all contexts
+    ...everywhere,
   },
   {
     name: 'optimize',
     type: 3, // MESSAGE type (right-click on message)
-    default_member_permissions: null, // Available to everyone
-    dm_permission: true, // Enable in DMs
-    integration_types: [1], // USER_INSTALL - allows users to install the bot directly
-    contexts: [0, 1, 2], // GUILD (0), BOT_DM (1), PRIVATE_CHANNEL (2) - enables command usage in all contexts
+    ...everywhere,
   },
   {
     name: 'convert',
@@ -86,10 +85,7 @@ export const commands = [
         required: false,
       },
     ],
-    default_member_permissions: null, // Available to everyone
-    dm_permission: true, // Enable in DMs
-    integration_types: [1], // USER_INSTALL - allows users to install the bot directly
-    contexts: [0, 1, 2], // GUILD (0), BOT_DM (1), PRIVATE_CHANNEL (2) - enables command usage in all contexts
+    ...everywhere,
   },
   {
     name: 'optimize',
@@ -119,10 +115,7 @@ export const commands = [
         max_value: 100,
       },
     ],
-    default_member_permissions: null, // Available to everyone
-    dm_permission: true, // Enable in DMs
-    integration_types: [1], // USER_INSTALL - allows users to install the bot directly
-    contexts: [0, 1, 2], // GUILD (0), BOT_DM (1), PRIVATE_CHANNEL (2) - enables command usage in all contexts
+    ...everywhere,
   },
   {
     name: 'download',
@@ -149,19 +142,13 @@ export const commands = [
         required: false,
       },
     ],
-    default_member_permissions: null, // Available to everyone
-    dm_permission: true, // Enable in DMs
-    integration_types: [1], // USER_INSTALL - allows users to install the bot directly
-    contexts: [0, 1, 2], // GUILD (0), BOT_DM (1), PRIVATE_CHANNEL (2) - enables command usage in all contexts
+    ...everywhere,
   },
   {
     name: 'info',
     description: 'bot version, memory, uptime and queue status',
     type: 1, // CHAT_INPUT type (slash command)
-    default_member_permissions: null, // Available to everyone
-    dm_permission: true, // Enable in DMs
-    integration_types: [1], // USER_INSTALL - allows users to install the bot directly
-    contexts: [0, 1, 2], // GUILD (0), BOT_DM (1), PRIVATE_CHANNEL (2) - enables command usage in all contexts
+    ...everywhere,
   },
 ];
 

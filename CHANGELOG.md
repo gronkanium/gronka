@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.0.0](https://github.com/gronkanium/gronka/compare/v5.4.0...v6.0.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove /optimize; /convert's optimize option still shrinks gif output ([a68e1ea](https://github.com/gronkanium/gronka/commit/a68e1ea5a17e85c9a1f99479534e5f90d08498b3))
+
+
+### Features
+
+* remove /optimize; /convert's optimize option still shrinks gif output ([a68e1ea](https://github.com/gronkanium/gronka/commit/a68e1ea5a17e85c9a1f99479534e5f90d08498b3))
+
+
+### Bug Fixes
+
+* **web:** list every supported site on gronka.dev, checked against the source registry ([6fc1cce](https://github.com/gronkanium/gronka/commit/6fc1cce706fe135b7f8ba8c939667f7aa2929b6f))
+
 ## [5.4.0](https://github.com/gronkanium/gronka/compare/v5.3.4...v5.4.0) (2026-12-08)
 
 

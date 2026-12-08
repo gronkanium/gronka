@@ -1,6 +1,6 @@
 {
   "name": "gronka",
-  "version": "5.4.0",
+  "version": "6.0.0",
   "description": "discord bot that downloads videos, images and audio from 60+ sites",
   "main": "src/bot.js",
   "type": "module",

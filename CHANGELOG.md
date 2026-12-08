@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.2](https://github.com/gronkanium/gronka/compare/v6.3.1...v6.3.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **download:** read xHamster videos again through its new format-link cipher ([460ab4a](https://github.com/gronkanium/gronka/commit/460ab4a002a2aaa68c30079574da5ffc44c7847e))
+
 ## [6.3.1](https://github.com/gronkanium/gronka/compare/v6.3.0...v6.3.1) (2026-12-08)
 
 

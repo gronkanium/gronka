@@ -71,6 +71,7 @@ describe('source checks', () => {
   test('every site has a nightly example, except file hosts with no small public file', () => {
     const covered = new Set(SOURCE_EXAMPLES.map(e => e.site));
     const missing = DOWNLOAD_SERVICES.map(s => s.id).filter(id => !covered.has(id));
-    assert.deepStrictEqual(missing.sort(), ['jumpshare', 'mega']);
+    // Gofile deletes a public file on its own schedule, so no example link stays up.
+    assert.deepStrictEqual(missing.sort(), ['gallery-dl-gofile', 'jumpshare', 'mega']);
   });
 });

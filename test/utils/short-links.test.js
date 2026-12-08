@@ -164,11 +164,30 @@ describe('resolveShortLink', () => {
     assert.strictEqual(spy.mock.calls.length, 0);
   });
 
-  test('returns the original link when the request fails', async () => {
+  test('returns the original link when the request fails twice', async () => {
     spy = spyOn(axios, 'get').mockRejectedValue(new Error('timeout'));
     assert.strictEqual(
       await resolveShortLink('https://share.google/AbC'),
       'https://share.google/AbC'
     );
+    assert.strictEqual(spy.mock.calls.length, 2);
+  });
+
+  test('asks again when a share link answers without redirecting', async () => {
+    const share = 'https://www.instagram.com/share/_q_lVgQ4E';
+    const target = 'https://www.instagram.com/reel/DgfqPaCtRQN/';
+    spy = spyOn(axios, 'get')
+      .mockResolvedValueOnce({
+        status: 200,
+        data: { destroy() {} },
+        request: { res: { responseUrl: share } },
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        data: { destroy() {} },
+        request: { res: { responseUrl: target } },
+      });
+    assert.strictEqual(await resolveShortLink(share), target);
+    assert.strictEqual(spy.mock.calls.length, 2);
   });
 });

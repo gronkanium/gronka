@@ -54,18 +54,24 @@ export async function resolveShortLink(url) {
   if (target) return target;
   if (!isShortLink(url, host)) return url;
 
-  try {
-    const response = await axios.get(url, {
-      ...ssrfGuardedRequest(),
-      timeout: 10000,
-      maxRedirects: 5,
-      responseType: 'stream',
-      validateStatus: () => true,
-    });
-    response.data.destroy();
-    return response.request?.res?.responseUrl ?? url;
-  } catch (error) {
-    logger.warn(`Could not resolve short link on ${host}: ${error.message}`);
-    return url;
+  // Instagram share links have answered without a redirect and worked minutes later, so ask twice.
+  for (const pause of [0, 1500]) {
+    await Bun.sleep(pause);
+    try {
+      const response = await axios.get(url, {
+        ...ssrfGuardedRequest(),
+        timeout: 10000,
+        maxRedirects: 5,
+        responseType: 'stream',
+        validateStatus: () => true,
+      });
+      response.data.destroy();
+      const target = response.request?.res?.responseUrl ?? url;
+      if (!isShortLink(target)) return target;
+      logger.warn(`Short link on ${host} did not redirect: HTTP ${response.status}`);
+    } catch (error) {
+      logger.warn(`Could not resolve short link on ${host}: ${error.message}`);
+    }
   }
+  return url;
 }

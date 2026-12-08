@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.6](https://github.com/gronkanium/gronka/compare/v6.3.5...v6.3.6) (2026-12-08)
+
+
+### Bug Fixes
+
+* **bot:** log when the Discord gateway drops and when it resumes ([460ce18](https://github.com/gronkanium/gronka/commit/460ce189efc8d46a867d425ff99dd5895aa379fd))
+
 ## [6.3.5](https://github.com/gronkanium/gronka/compare/v6.3.4...v6.3.5) (2026-12-08)
 
 

@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.2.0](https://github.com/gronkanium/gronka/compare/v6.1.0...v6.2.0) (2026-12-08)
+
+
+### Features
+
+* **download:** Ascent clips, read through their public clip API ([c871157](https://github.com/gronkanium/gronka/commit/c871157aaffd8084c1a954adb7b87578e1d25191))
+* **download:** Vimeo and 9GAG; Vimeo pages download through the player, which needs no login ([3560ed9](https://github.com/gronkanium/gronka/commit/3560ed964fc8c5083af08f2d80adad6e4e9e2351))
+
+
+### Bug Fixes
+
+* **download:** follow Threads share links to their post ([6aad2d7](https://github.com/gronkanium/gronka/commit/6aad2d7169b4239e6b59ca82d785f370e048a5cf))
+
+
+### Dependencies
+
+* yt-dlp 2026.12.6, yt-dlp-ejs 0.9.0, gallery-dl 1.32.22 and the npm security group ([f1e7882](https://github.com/gronkanium/gronka/commit/f1e7882860ee9cd555d913bf12ee1a03e7a4245a))
+
 ## [6.1.0](https://github.com/gronkanium/gronka/compare/v6.0.0...v6.1.0) (2026-12-08)
 
 

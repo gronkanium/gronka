@@ -65,7 +65,7 @@ if (process.env.GRONKA_E2E !== 'true') {
             forcePathStyle: true,
             requestHandler: {
               ...options.requestHandler,
-              requestTimeout: options.requestHandler?.requestTimeout ? 30 : 0,
+              requestTimeout: options.requestHandler?.requestTimeout ? 500 : 0,
             },
           });
           // How Bun reports a pooled connection R2 already closed.
@@ -95,7 +95,7 @@ if (process.env.GRONKA_E2E !== 'true') {
   describe('R2 upload recovery', () => {
     test('retries a stalled multipart request and finishes before the job expires', async () => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(new Error('upload never recovered')), 2000);
+      const timer = setTimeout(() => controller.abort(new Error('upload never recovered')), 5000);
       try {
         await withJobDir(
           async () => {

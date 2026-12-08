@@ -319,6 +319,13 @@ async function handleInteraction(interaction) {
 client.on(Events.Error, error => {
   logger.error('Discord error:', error);
 });
+// The start and end of a lost gateway; without them an outage leaves no log line.
+client.on(Events.ShardDisconnect, (event, shard) => {
+  logger.warn(`Discord gateway shard ${shard} disconnected (close code ${event?.code})`);
+});
+client.on(Events.ShardResume, (shard, replayed) => {
+  logger.info(`Discord gateway shard ${shard} resumed, ${replayed} events replayed`);
+});
 
 try {
   if (!DISCORD_TOKEN || !CLIENT_ID) {

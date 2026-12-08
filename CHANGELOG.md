@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.7](https://github.com/gronkanium/gronka/compare/v6.3.6...v6.3.7) (2026-12-08)
+
+
+### Bug Fixes
+
+* **download:** take Vimeo off the site list, it only serves encrypted streams without a login ([8a0aa3e](https://github.com/gronkanium/gronka/commit/8a0aa3e4ec433f056a3e0f098f4a533ac4ecd1d9))
+
 ## [6.3.6](https://github.com/gronkanium/gronka/compare/v6.3.5...v6.3.6) (2026-12-08)
 
 

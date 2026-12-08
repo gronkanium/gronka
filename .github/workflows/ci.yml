@@ -125,9 +125,21 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
+      # Cached .debs: otherwise every run pulls ~100 MB from a mirror that can stall for minutes.
+      - id: image
+        run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-archives
+          key: apt-${{ runner.os }}-${{ steps.image.outputs.version }}
+          restore-keys: apt-${{ runner.os }}-
       # A stalled Ubuntu mirror otherwise hangs the job until GitHub's 6-hour limit.
-      - run: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y ffmpeg gifsicle imagemagick postgresql-client
-        timeout-minutes: 5
+      - run: |
+          mkdir -p ~/apt-archives/partial
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Dir::Cache::Archives="$HOME/apt-archives" install -y ffmpeg gifsicle imagemagick postgresql-client
+          sudo chmod -R a+rX ~/apt-archives
+        timeout-minutes: 10
       - run: psql -c 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;'
       - run: bun run test:safe
 
@@ -154,9 +166,21 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
+      # Cached .debs: otherwise every run pulls ~100 MB from a mirror that can stall for minutes.
+      - id: image
+        run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-archives
+          key: apt-${{ runner.os }}-${{ steps.image.outputs.version }}
+          restore-keys: apt-${{ runner.os }}-
       # A stalled Ubuntu mirror otherwise hangs the job until GitHub's 6-hour limit.
-      - run: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y ffmpeg gifsicle imagemagick postgresql-client
-        timeout-minutes: 5
+      - run: |
+          mkdir -p ~/apt-archives/partial
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Dir::Cache::Archives="$HOME/apt-archives" install -y ffmpeg gifsicle imagemagick postgresql-client
+          sudo chmod -R a+rX ~/apt-archives
+        timeout-minutes: 10
       - run: psql -c 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;'
       # GRONKA_E2E (set by the script) is what un-skips the module-mock suites, and
       # run-e2e-tests.js fails on zero discovered files, so this job cannot pass vacuously.

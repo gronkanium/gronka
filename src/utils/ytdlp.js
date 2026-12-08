@@ -623,16 +623,31 @@ async function youtubeInfoVia(url, exitProxy) {
   return file;
 }
 
-// The app language a TikTok uploader picked is the best guess at the country their post shows in.
+// A cross-border post hides where it was made, so the uploader's other posts say; app language is the fallback.
 async function tiktokUploaderCountry(url) {
   const handle = /tiktok\.com\/@([\w.-]+)\//i.exec(url)?.[1];
   if (!handle) return null;
-  const { data } = await fetchPage(`https://www.tiktok.com/@${handle}`, {
-    failMessage: 'the uploader profile could not be read',
+  const profile = `https://www.tiktok.com/@${handle}`;
+  const scope = async page => {
+    const { data } = await fetchPage(page, { failMessage: 'the uploader page could not be read' });
+    const state = /id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([^<]+)/.exec(data)?.[1];
+    return state ? JSON.parse(state).__DEFAULT_SCOPE__ : null;
+  };
+  const { stdout } = await execFileAsync(
+    'yt-dlp',
+    ['--ignore-config', '--flat-playlist', '-I', '1:3', '--print', 'id', '--', profile],
+    { timeout: 60_000, signal: jobSignal() }
+  ).catch(error => {
+    logger.warn(`Could not list @${handle}'s posts: ${describeCause(error)}`);
+    return { stdout: '' };
   });
-  const state = /id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([^<]+)/.exec(data)?.[1];
-  const language =
-    state && JSON.parse(state).__DEFAULT_SCOPE__?.['webapp.user-detail']?.userInfo?.user?.language;
+  const locked = /\/video\/(\d+)/.exec(url)?.[1];
+  for (const id of stdout.split('\n').filter(id => /^\d+$/.test(id) && id !== locked)) {
+    const made = (await scope(`${profile}/video/${id}`))?.['webapp.video-detail']?.itemInfo
+      ?.itemStruct?.locationCreated;
+    if (made) return countryName.of(made);
+  }
+  const language = (await scope(profile))?.['webapp.user-detail']?.userInfo?.user?.language;
   const region = language && new Intl.Locale(language).maximize().region;
   return region ? countryName.of(region) : null;
 }

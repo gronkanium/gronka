@@ -412,6 +412,37 @@ if (!mocksSupported) {
         assert.match(args[args.indexOf('--proxy') + 1], /^socks5h:\/\/127\.0\.0\.1:\d+$/);
       });
 
+      test('goes by where the uploader posts from before their app language', async () => {
+        const post = `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify(
+          {
+            __DEFAULT_SCOPE__: {
+              'webapp.video-detail': { itemInfo: { itemStruct: { locationCreated: 'BR' } } },
+            },
+          }
+        )}</script>`;
+        const originalGet = axios.get;
+        axios.get = async target => ({
+          data: target.includes('mullvad.net')
+            ? relays
+            : target.includes('/video/') && !target.includes('7667652642516028679')
+              ? post
+              : profile('en'),
+        });
+        process.env.GEO_PROXY_URL = 'http://vpn:8888';
+        spawnCallLog = [];
+        spawnBehaviors = [crossBorder, success];
+        probeAnswers = ['7667652642516028679\n7700000000000000001\n'];
+        try {
+          const result = await downloadWithYtdlp(url, { maxSize: Infinity });
+          assert.ok(result.size > 0);
+          assert.strictEqual(spawnCallLog.length, 2);
+        } finally {
+          axios.get = originalGet;
+          probeAnswers = [];
+          delete process.env.GEO_PROXY_URL;
+        }
+      });
+
       test('says so, instead of deleted, when no vpn exit is in that country', async () => {
         const error = await withLanguage('ja', [crossBorder]);
         assert.strictEqual(error.code, 'GEO_BLOCKED');

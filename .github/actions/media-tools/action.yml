@@ -1,0 +1,44 @@
+name: media tools
+description: ffmpeg, gifsicle and imagemagick for the test suites
+runs:
+  using: composite
+  steps:
+    - id: image
+      shell: bash
+      run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
+    # An older runner image's lists and .debs almost always still install, so only an Ubuntu release needs the mirror.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/apt-cache
+        key: apt-${{ runner.os }}-${{ steps.image.outputs.version }}
+        restore-keys: apt-${{ runner.os }}-
+    # Offline first: the runner's Ubuntu mirror has crawled at 33 kB/s and timed a job out.
+    - shell: bash
+      run: |
+        have() { command -v ffmpeg && command -v gifsicle && command -v convert; } > /dev/null
+        c=$HOME/apt-cache pkgs="ffmpeg gifsicle imagemagick"
+        mkdir -p "$c/lists/partial" "$c/archives/partial"
+        apt=(sudo apt-get -q -o Dir::State::Lists="$c/lists" -o Dir::Cache::Archives="$c/archives"
+          -o Acquire::Retries=2 -o Acquire::http::Timeout=20)
+        if compgen -G "$c/lists/*_Packages*" > /dev/null &&
+          timeout 180 "${apt[@]}" install -y --no-download $pkgs > /dev/null && have; then
+          echo "installed offline from the cache"
+          exit 0
+        fi
+        . /etc/os-release
+        canonical=$(mktemp) empty=$(mktemp -d)
+        for suite in "" -updates -security; do
+          echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://archive.ubuntu.com/ubuntu $VERSION_CODENAME$suite main universe"
+        done > "$canonical"
+        # The runner's own mirror, then Canonical's archive when that one stalls or fails.
+        for opts in "" "-o Dir::Etc::SourceList=$canonical -o Dir::Etc::SourceParts=$empty"; do
+          timeout 240 "${apt[@]}" $opts update --error-on=any &&
+            timeout 420 "${apt[@]}" $opts install -y $pkgs && have && exit 0
+          echo "::warning::apt ${opts:+via archive.ubuntu.com }failed or stalled"
+        done
+        exit 1
+    - shell: bash
+      run: |
+        sudo rm -rf ~/apt-cache/lists/partial ~/apt-cache/archives/partial ~/apt-cache/*/lock
+        sudo chmod -R a+rX ~/apt-cache
+        ffmpeg -version | head -1

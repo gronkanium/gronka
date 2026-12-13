@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.9](https://github.com/gronkanium/gronka/compare/v6.3.8...v6.3.9) (2026-12-13)
+
+
+### Bug Fixes
+
+* **download:** claim the session browser's real Chrome and send x.com's own request headers to X ([297c29e](https://github.com/gronkanium/gronka/commit/297c29e5fca327d8600564f8c45a9acb15d3e8f4))
+
 ## [6.3.8](https://github.com/gronkanium/gronka/compare/v6.3.7...v6.3.8) (2026-12-13)
 
 

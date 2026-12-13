@@ -15,6 +15,7 @@ import { normalizeHost, hostUnder } from './url-host.js';
 import {
   SESSION_USER_AGENT as USER_AGENT,
   SESSION_SEC_CH_UA as SEC_CH_UA,
+  SESSION_SEC_CH_UA_PLATFORM as SEC_CH_UA_PLATFORM,
 } from './browser-agent.js';
 
 const logger = createLogger('instagram');
@@ -165,7 +166,7 @@ export async function instagramGet(
         'User-Agent': USER_AGENT,
         'Sec-CH-UA': SEC_CH_UA,
         'Sec-CH-UA-Mobile': '?0',
-        'Sec-CH-UA-Platform': '"Linux"',
+        'Sec-CH-UA-Platform': SEC_CH_UA_PLATFORM,
         'X-IG-App-ID': APP_ID,
         Accept: '*/*',
         'Accept-Language': 'en-US,en;q=0.9',

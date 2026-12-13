@@ -5,9 +5,30 @@ import { canonicalizeMirrorUrl } from '../utils/mirror-links.js';
 import { readSessionCookie } from '../utils/session-cookie.js';
 import { MAX_PAGE_BYTES } from '../utils/ssrf-guard.js';
 import { post, comment, thread, MAX_COMMENTS } from './schema.js';
-import { SESSION_USER_AGENT as USER_AGENT } from '../utils/browser-agent.js';
+import {
+  SESSION_USER_AGENT as USER_AGENT,
+  SESSION_SEC_CH_UA,
+  SESSION_SEC_CH_UA_PLATFORM,
+} from '../utils/browser-agent.js';
 
 const logger = createLogger('content-twitter');
+
+// What an x.com tab sends with each api call; x.com/i/api is same-origin, api.x.com same-site.
+const tabHeaders = sameOrigin => ({
+  'user-agent': USER_AGENT,
+  'sec-ch-ua': SESSION_SEC_CH_UA,
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': SESSION_SEC_CH_UA_PLATFORM,
+  accept: '*/*',
+  'accept-language': 'en-US,en;q=0.9',
+  origin: 'https://x.com',
+  referer: 'https://x.com/',
+  'sec-fetch-site': sameOrigin ? 'same-origin' : 'same-site',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-dest': 'empty',
+  'x-twitter-active-user': 'yes',
+  'x-twitter-client-language': 'en',
+});
 
 // x's own web client api. Posts are read as a logged-out guest; the session cookie is used only
 // for what guests cannot see (age-gated posts) and for replies, so the account stays quiet.
@@ -68,7 +89,7 @@ async function guestToken(fresh = false) {
   if (!fresh && guest && guest.expires > Date.now()) return guest.token;
   const { data } = await axios.post('https://api.x.com/1.1/guest/activate.json', null, {
     timeout: API_TIMEOUT_MS,
-    headers: { authorization: `Bearer ${BEARER}`, 'user-agent': USER_AGENT },
+    headers: { ...tabHeaders(false), authorization: `Bearer ${BEARER}` },
   });
   guest = { token: data.guest_token, expires: Date.now() + GUEST_TTL_MS };
   return guest.token;
@@ -101,7 +122,11 @@ async function request(op, variables, { session, retried = false }) {
   if (session && !cookie) {
     throw new NetworkError('x has no session to read this with', 'NO_SESSION');
   }
-  const headers = { authorization: `Bearer ${BEARER}`, 'user-agent': USER_AGENT };
+  const headers = {
+    ...tabHeaders(Boolean(cookie)),
+    authorization: `Bearer ${BEARER}`,
+    'content-type': 'application/json',
+  };
   if (cookie) {
     headers.cookie = cookie;
     headers['x-csrf-token'] = /(?:^|;\s*)ct0=([^;]+)/.exec(cookie)?.[1] ?? '';

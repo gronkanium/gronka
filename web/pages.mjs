@@ -87,7 +87,6 @@ const MORE = [
   ['coub', 'coub', 'videos'],
   ['niconico', 'niconico', 'videos'],
   ['bilibili', 'bilibili', 'videos'],
-  ['xiaohongshu', 'xiaohongshu', 'videos'],
   ['mega', 'mega', 'files'],
   ['deviantart', 'deviantart', 'images', 'gallery-dl-deviantart'],
   ['artstation', 'artstation', 'images', 'gallery-dl-artstation'],

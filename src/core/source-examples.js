@@ -62,11 +62,6 @@ export const SOURCE_EXAMPLES = [
     expect: { type: 'video' },
   },
   {
-    site: 'xiaohongshu',
-    url: 'https://www.xiaohongshu.com/explore/6411cf99000000001300b6d9',
-    expect: { type: 'video' },
-  },
-  {
     site: 'niconico',
     url: 'https://www.nicovideo.jp/watch/sm9',
     expect: { type: 'video' },

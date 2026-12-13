@@ -102,14 +102,6 @@ export const SITES = [
     hosts: ['bilibili.com', 'b23.tv'],
     ytdlp: true,
   },
-  // Pass these through untouched: the `xsec_token` query param on an /explore/ link is load-bearing.
-  {
-    id: 'xiaohongshu',
-    name: 'Xiaohongshu',
-    category: 'social',
-    hosts: ['xiaohongshu.com', 'xhslink.com'],
-    ytdlp: true,
-  },
   { id: 'medal', name: 'Medal', category: 'video', hosts: ['medal.tv'], ytdlp: true },
   { id: 'xvideos', name: 'XVideos', category: 'adult', hosts: ['xvideos.com'], ytdlp: true },
   { id: 'spankbang', name: 'SpankBang', category: 'adult', hosts: ['spankbang.com'], ytdlp: true },

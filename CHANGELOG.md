@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.8](https://github.com/gronkanium/gronka/compare/v6.3.7...v6.3.8) (2026-12-13)
+
+
+### Bug Fixes
+
+* **download:** take Xiaohongshu off the site list, it now shows posts only to logged-in visitors ([c7a8105](https://github.com/gronkanium/gronka/commit/c7a8105a45171ba6455f048c6bb3c59335333099))
+
 ## [6.3.7](https://github.com/gronkanium/gronka/compare/v6.3.6...v6.3.7) (2026-12-08)
 
 

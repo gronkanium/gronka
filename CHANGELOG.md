@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.11](https://github.com/gronkanium/gronka/compare/v6.3.10...v6.3.11) (2026-12-21)
+
+
+### Dependencies
+
+* **deps:** bump curl-cffi from 0.17.0 to 0.17.1 in /docker ([#36](https://github.com/gronkanium/gronka/issues/36)) ([14201a3](https://github.com/gronkanium/gronka/commit/14201a34cf1cb13a1632a8e63e40289ae346c632))
+* **deps:** bump idna from 3.21 to 3.22 in /docker ([#37](https://github.com/gronkanium/gronka/issues/37)) ([d539e65](https://github.com/gronkanium/gronka/commit/d539e652bb96bb51f7035a1b2d029c97fab62ea7))
+* **deps:** bump the security-updates group with 6 updates ([#39](https://github.com/gronkanium/gronka/issues/39)) ([60299d8](https://github.com/gronkanium/gronka/commit/60299d8e65b4d811745d6d589b26590c0337fae7))
+* **deps:** bump urllib3 from 2.8.0 to 2.8.1 in /docker ([#41](https://github.com/gronkanium/gronka/issues/41)) ([211b627](https://github.com/gronkanium/gronka/commit/211b627552ae7c74e8eaafe6d154509ae14af450))
+* **deps:** bump yt-dlp from 2026.12.6 to 2026.12.12 in /docker ([#40](https://github.com/gronkanium/gronka/issues/40)) ([32a1713](https://github.com/gronkanium/gronka/commit/32a171350c05d85b85319c23eb38ec4d80e7a920))
+
 ## [6.3.10](https://github.com/gronkanium/gronka/compare/v6.3.9...v6.3.10) (2026-12-21)
 
 

@@ -283,4 +283,67 @@ describe('with an x session', () => {
       const capped = await fetchTweetThread('https://x.com/pen/status/10', { gql, comments: 500 });
       expect(capped.comments).toHaveLength(20);
     }));
+
+  // Trimmed api.vxtwitter.com answer for an age-gated post.
+  const vxPost = {
+    tweetID: '12',
+    user_screen_name: 'pen',
+    user_name: 'Penguin',
+    date_epoch: 1797624529,
+    text: 'hidden',
+    likes: 5,
+    retweets: 1,
+    replies: 0,
+    lang: 'en',
+    media_extended: [
+      { type: 'video', url: 'https://video.twimg.com/v.mp4', size: { width: 720, height: 740 } },
+      { type: 'image', url: 'https://pbs.twimg.com/media/p.jpg', altText: 'alt' },
+    ],
+  };
+  const refusing = async (op, variables, { session }) => {
+    if (session) throw Object.assign(new Error('session refused'), { code: 'SESSION_REFUSED' });
+    const tombstone = { __typename: 'BlurredMediaTombstone' };
+    return { data: { tweetResult: { result: { __typename: 'TweetTombstone', tombstone } } } };
+  };
+
+  test('an age-gated post the session cannot read comes from vxtwitter', () =>
+    withSession(async () => {
+      const vx = async id => (id === '12' ? vxPost : null);
+      const out = await fetchTweetThread('https://x.com/pen/status/12', { gql: refusing, vx });
+      expect(out.post).toMatchObject({
+        id: '12',
+        url: 'https://x.com/pen/status/12',
+        author: { handle: 'pen', name: 'Penguin' },
+        text: 'hidden',
+        flags: { nsfw: true },
+      });
+      expect(out.post.media).toEqual([
+        {
+          type: 'video',
+          url: 'https://video.twimg.com/v.mp4',
+          alt: null,
+          width: 720,
+          height: 740,
+        },
+        {
+          type: 'image',
+          url: 'https://pbs.twimg.com/media/p.jpg?name=orig',
+          alt: 'alt',
+          width: null,
+          height: null,
+        },
+      ]);
+    }));
+
+  test('when vxtwitter fails too, the refused session is the error', () =>
+    withSession(async () => {
+      const vx = async () => {
+        throw new Error('404');
+      };
+      const error = await fetchTweetThread('https://x.com/pen/status/12', {
+        gql: refusing,
+        vx,
+      }).catch(e => e);
+      expect(error.code).toBe('SESSION_REFUSED');
+    }));
 });

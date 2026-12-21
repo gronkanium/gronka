@@ -60,7 +60,7 @@ docker mounts a directory over it. It was called `ytdlp-cookies.txt` before v2: 
 |---|---|---|
 | **instagram** | `sessionid` **(required)**, plus `mid`, `ig_did`, `csrftoken`, `ds_user_id` | Photo and carousel posts work at all. Without a session these fail, because cobalt and yt-dlp can only return video from an Instagram post. |
 | **reddit** | `reddit_session` (optional) | Galleries return every slide instead of the first. Everything else already works anonymously through the post's Atom feed. |
-| **twitter** | `auth_token`, `ct0` (optional) | Lets cobalt reach gated or age-restricted posts. |
+| **twitter** | `auth_token`, `ct0` (optional) | Replies in the content api, and age-restricted posts read straight from x. Without it, age-restricted posts come through vxtwitter's public api. |
 
 Reddit's `client_id` / `client_secret` / `refresh_token` are **not** cookies and do not belong
 here. Those are for cobalt's OAuth path, which needs a Reddit-approved API app, approval Reddit

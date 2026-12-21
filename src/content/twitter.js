@@ -290,8 +290,53 @@ export function normalizeTweet(result, depth = 0) {
   });
 }
 
-// One post: as a guest first, then with the session when x hides it from guests.
-async function readTweet(id, gql) {
+// No browser user-agent: Cloudflare in front of vxtwitter challenges one that isn't a real browser.
+async function readVx(id) {
+  const { data } = await axios.get(`https://api.vxtwitter.com/i/status/${id}`, {
+    timeout: API_TIMEOUT_MS,
+    maxContentLength: MAX_PAGE_BYTES,
+  });
+  return data;
+}
+
+function normalizeVx(data, depth = 0) {
+  if (!data?.tweetID) throw new Error('vxtwitter answered no post');
+  const handle = data.user_screen_name ?? null;
+  return post({
+    id: data.tweetID,
+    url: statusUrl(handle, data.tweetID),
+    author: {
+      handle,
+      name: data.user_name ?? null,
+      url: handle ? `https://x.com/${handle}` : null,
+    },
+    createdAt: data.date_epoch ? new Date(data.date_epoch * 1000).toISOString() : null,
+    text: data.text ?? '',
+    media: (data.media_extended ?? []).map(item => ({
+      type: item.type === 'image' || item.type === 'gif' ? item.type : 'video',
+      url: item.type === 'image' ? `${item.url}?name=orig` : item.url,
+      alt: item.altText ?? null,
+      width: item.size?.width ?? null,
+      height: item.size?.height ?? null,
+    })),
+    quoted: depth === 0 && data.qrt ? normalizeVx(data.qrt, 1) : null,
+    parent: data.replyingToID
+      ? {
+          id: data.replyingToID,
+          url: statusUrl(data.replyingTo, data.replyingToID),
+          author: data.replyingTo
+            ? { handle: data.replyingTo, name: null, url: `https://x.com/${data.replyingTo}` }
+            : null,
+        }
+      : null,
+    stats: { likes: data.likes, reposts: data.retweets, replies: data.replies },
+    flags: { nsfw: true },
+    extra: { lang: data.lang ?? null },
+  });
+}
+
+// Guest first, then the session, then vxtwitter for an age-gated post the session cannot read.
+async function readTweet(id, gql, vx) {
   const variables = {
     tweetId: id,
     withCommunity: false,
@@ -300,20 +345,32 @@ async function readTweet(id, gql) {
   };
   const asGuest = await gql('TweetResultByRestId', variables, { session: false });
   let result = asGuest?.data?.tweetResult?.result;
+  let refused = null;
   if (!unwrap(result)?.legacy && sessionCookie()) {
-    const asUser = await gql('TweetResultByRestId', variables, { session: true });
-    result = asUser?.data?.tweetResult?.result;
+    try {
+      const asUser = await gql('TweetResultByRestId', variables, { session: true });
+      result = asUser?.data?.tweetResult?.result;
+    } catch (error) {
+      if (error.code !== 'SESSION_REFUSED') throw error;
+      refused = error;
+    }
   }
+  if (unwrap(result)?.legacy) return normalizeTweet(result);
+  if (result?.tombstone?.__typename === 'BlurredMediaTombstone') {
+    try {
+      return normalizeVx(await vx(id));
+    } catch (error) {
+      logger.warn(`vxtwitter could not read age-gated post ${id}: ${error.message}`);
+    }
+  }
+  if (refused) throw refused;
   if (!result) {
     throw contentGone(
       `x: post ${id} does not exist (deleted, or its account is gone): TweetResultByRestId answered no result`
     );
   }
-  if (!unwrap(result)?.legacy) {
-    const why = [result.__typename, result.reason].filter(Boolean).join(' ');
-    throw contentGone(`x: TweetResultByRestId answered ${why}`);
-  }
-  return unwrap(result);
+  const why = [result.__typename, result.reason].filter(Boolean).join(' ');
+  throw contentGone(`x: TweetResultByRestId answered ${why}`);
 }
 
 const tweetsIn = entry => {
@@ -395,13 +452,13 @@ async function readConversation(id, author, want, gql) {
 
 export async function fetchTweetThread(
   url,
-  { thread: walk = true, comments = 0, gql = request } = {}
+  { thread: walk = true, comments = 0, gql = request, vx = readVx } = {}
 ) {
   const id = tweetIdFromUrl(url);
   if (!id) {
     throw new NetworkError('that is not a link to an x post', 'BAD_URL', 400);
   }
-  const subject = normalizeTweet(await readTweet(id, gql));
+  const subject = await readTweet(id, gql, vx);
   const chain = [subject];
   let truncated = false;
 
@@ -414,7 +471,7 @@ export async function fetchTweetThread(
         break;
       }
       try {
-        current = normalizeTweet(await readTweet(current.parent.id, gql));
+        current = await readTweet(current.parent.id, gql, vx);
       } catch (error) {
         logger.debug(`Thread walk stopped at ${current.parent.id}: ${error.message}`);
         truncated = true;

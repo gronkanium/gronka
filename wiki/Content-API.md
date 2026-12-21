@@ -201,7 +201,8 @@ not done yet: following `more` stubs to fill out big threads, and a sort order.
 
 x's own web api (graphql), the same calls x.com makes in a browser. the post is read as a
 logged-out guest, so most reads use no account; posts x hides from guests are read again with a
-session. one call gives the post, its author, stats, media (best mp4 for video, original-size
+session, and an age-restricted post the session can't read comes from vxtwitter's public api
+(`api.vxtwitter.com`). one call gives the post, its author, stats, media (best mp4 for video, original-size
 images), long-post and article text, poll, community note, the quoted post, and the post it
 replies to.
 

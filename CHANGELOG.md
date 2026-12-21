@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.13](https://github.com/gronkanium/gronka/compare/v6.3.12...v6.3.13) (2026-12-21)
+
+
+### Dependencies
+
+* update npm packages in range, cloudflared 2026.12.2 ([3685b19](https://github.com/gronkanium/gronka/commit/3685b19f72934321a76b97e885cd063fa5b78668))
+
 ## [6.3.12](https://github.com/gronkanium/gronka/compare/v6.3.11...v6.3.12) (2026-12-21)
 
 

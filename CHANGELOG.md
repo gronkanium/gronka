@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.10](https://github.com/gronkanium/gronka/compare/v6.3.9...v6.3.10) (2026-12-21)
+
+
+### Bug Fixes
+
+* **download:** read age-gated x posts through vxtwitter when the x session can't ([c2f6479](https://github.com/gronkanium/gronka/commit/c2f6479880129c459b2c566bb87e62dbb1830c7b))
+
 ## [6.3.9](https://github.com/gronkanium/gronka/compare/v6.3.8...v6.3.9) (2026-12-13)
 
 

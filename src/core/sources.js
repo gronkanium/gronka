@@ -20,7 +20,7 @@ import { isBilibiliUrl, downloadFromBilibili } from '../utils/bilibili.js';
 import { isThreadsUrl, downloadFromThreads, THREADS_HOSTS } from '../utils/threads.js';
 import { downloadFromX } from '../utils/x-media.js';
 import { isMegaUrl, downloadFromMega, MEGA_HOSTS } from '../utils/mega.js';
-import { isGoogleDriveUrl, googleDriveDownloadUrl, DRIVE_HOSTS } from '../utils/google-drive.js';
+import { isGoogleDriveUrl, downloadGoogleDrive, DRIVE_HOSTS } from '../utils/google-drive.js';
 import { isTumblrUrl, downloadFromTumblr } from '../utils/tumblr.js';
 import { isSpotifyUrl, downloadFromSpotify, SPOTIFY_HOSTS } from '../utils/spotify.js';
 import {
@@ -134,7 +134,7 @@ export const ENGINES = {
   mega: { name: 'Mega', extract: url => downloadFromMega(url) },
   'google-drive': {
     name: 'Google Drive',
-    extract: (url, ctx) => downloadDirectMedia(googleDriveDownloadUrl(url), ctx.client),
+    extract: (url, ctx) => downloadGoogleDrive(url, ctx.client),
   },
   tumblr: { name: 'Tumblr', extract: url => downloadFromTumblr(url) },
   spotify: { name: 'Spotify', extract: url => downloadFromSpotify(url) },

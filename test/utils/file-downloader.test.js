@@ -121,7 +121,7 @@ describe('source-specific file downloads', () => {
     }
   });
 
-  test('a page instead of a file says what came back, and a private Drive file says so', async () => {
+  test('a page instead of a file says what came back', async () => {
     const originalGet = axios.get;
     axios.get = async () => ({
       data: Readable.from([Buffer.from('<html>sign in</html>')]),
@@ -137,12 +137,6 @@ describe('source-specific file downloads', () => {
           assert.strictEqual(error.cause?.message, 'example.com answered text/html; charset=utf-8');
           return true;
         });
-        await assert.rejects(
-          downloadDirectMedia(
-            'https://drive.usercontent.google.com/download?id=117MgfP_NsIAHWIETzAVjck5D5p48WkiL'
-          ),
-          { message: /google drive file is not shared publicly/ }
-        );
       });
     } finally {
       axios.get = originalGet;

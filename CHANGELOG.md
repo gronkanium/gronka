@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.3.12](https://github.com/gronkanium/gronka/compare/v6.3.11...v6.3.12) (2026-12-21)
+
+
+### Bug Fixes
+
+* **download:** follow Google Drive's large-file warning form, and say when a file is over its download quota ([05cd1e1](https://github.com/gronkanium/gronka/commit/05cd1e15a44b6d56aac4ecf01900cc7c7b4fe529))
+
 ## [6.3.11](https://github.com/gronkanium/gronka/compare/v6.3.10...v6.3.11) (2026-12-21)
 
 

@@ -35,9 +35,11 @@ export const isShortLink = (url, host = hostOf(url)) =>
 const valid = target => (target && validateUrl(target).valid ? target : null);
 
 // Google result links carry their target in the query: a page in imgrefurl, q or url, an image in imgurl.
-function googleTarget(url, host) {
-  if (!isGoogle(host)) return null;
+function wrappedTarget(url, host = hostOf(url)) {
   const { pathname, searchParams } = new URL(url);
+  // fxtwitter's redirector names the video file the same way.
+  if (host === 'api.fxtwitter.com' && pathname === '/2/go') return valid(searchParams.get('url'));
+  if (!isGoogle(host)) return null;
   if (pathname === '/imgres') {
     // A video result's imgurl is its thumbnail, so a page a listed source can read wins.
     const page = valid(searchParams.get('imgrefurl'));
@@ -50,7 +52,7 @@ function googleTarget(url, host) {
 export async function resolveShortLink(url) {
   const host = hostOf(url);
   if (!host) return url;
-  const target = googleTarget(url, host);
+  const target = wrappedTarget(url, host);
   if (target) return target;
   if (!isShortLink(url, host)) return url;
 
@@ -67,7 +69,8 @@ export async function resolveShortLink(url) {
       });
       response.data.destroy();
       const target = response.request?.res?.responseUrl ?? url;
-      if (!isShortLink(target)) return target;
+      // A share.google link can land on an image result, itself a wrapper.
+      if (!isShortLink(target)) return wrappedTarget(target) ?? target;
       logger.warn(`Short link on ${host} did not redirect: HTTP ${response.status}`);
     } catch (error) {
       logger.warn(`Could not resolve short link on ${host}: ${error.message}`);

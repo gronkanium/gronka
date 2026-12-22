@@ -124,6 +124,27 @@ describe('resolveShortLink', () => {
     assert.strictEqual(spy.mock.calls.length, 0);
   });
 
+  test('unwraps a google image result that a share.google link lands on', async () => {
+    const image = 'https://cdn.example/a.jpg';
+    spy = spyOn(axios, 'get').mockResolvedValue({
+      data: { destroy() {} },
+      request: {
+        res: { responseUrl: `https://www.google.com/imgres?imgurl=${encodeURIComponent(image)}` },
+      },
+    });
+    assert.strictEqual(await resolveShortLink('https://share.google/images/AbC'), image);
+  });
+
+  test('takes the video file out of an fxtwitter redirect link, never a private one', async () => {
+    spy = spyOn(axios, 'get');
+    const go = target => `https://api.fxtwitter.com/2/go?url=${encodeURIComponent(target)}`;
+    const file = 'https://video.twimg.com/amplify_video/1/vid/avc1/482x480/a.mp4?tag=14';
+    assert.strictEqual(await resolveShortLink(go(file)), file);
+    const local = go('http://127.0.0.1/a.mp4');
+    assert.strictEqual(await resolveShortLink(local), local);
+    assert.strictEqual(spy.mock.calls.length, 0);
+  });
+
   test('takes the page out of a google redirect link without a request', async () => {
     spy = spyOn(axios, 'get');
     const page = 'https://www.reddit.com/r/a/comments/b/c/';

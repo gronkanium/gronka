@@ -12,10 +12,11 @@ const logger = createLogger('r2-storage');
 
 // A degraded route trickles (60MB in 17 min) and never trips a socket timeout: bound throughput.
 const MIN_UPLOAD_BYTES_PER_SEC = 500 * 1024;
-const MIN_UPLOAD_BUDGET_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 60_000;
 
+// One stalled request may use its whole timeout; the SDK's retry still needs time to send the file.
 export function uploadBudgetMs(bytes) {
-  return Math.max(MIN_UPLOAD_BUDGET_MS, Math.ceil((bytes / MIN_UPLOAD_BYTES_PER_SEC) * 1000));
+  return REQUEST_TIMEOUT_MS + Math.ceil((bytes / MIN_UPLOAD_BYTES_PER_SEC) * 1000);
 }
 
 // Bytes under the media prefixes: set from each full listing, raised by every upload since.
@@ -67,7 +68,7 @@ function getR2Client(config) {
     const client = new S3Client({
       region: 'auto',
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-      requestHandler: { requestTimeout: 60_000, throwOnRequestTimeout: true },
+      requestHandler: { requestTimeout: REQUEST_TIMEOUT_MS, throwOnRequestTimeout: true },
       credentials: { accessKeyId, secretAccessKey },
     });
     // Bun names a connection the server dropped ERR_SOCKET_CLOSED, which the SDK does not retry.
@@ -97,7 +98,7 @@ export async function uploadToR2(file, key, contentType, config, extraParams = {
     throw error;
   }
 
-  if (jobRemainingMs() < MIN_UPLOAD_BUDGET_MS) {
+  if (jobRemainingMs() < REQUEST_TIMEOUT_MS) {
     logger.warn(
       `Skipping R2 upload of ${key}: ${Math.round(jobRemainingMs() / 1000)}s left in job`
     );

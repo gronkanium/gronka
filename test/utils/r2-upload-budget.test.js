@@ -4,9 +4,9 @@ import { uploadBudgetMs, uploadToR2 } from '../../src/utils/r2-storage.js';
 import { withJobDir, jobRemainingMs } from '../../src/utils/media-file.js';
 
 describe('uploadBudgetMs', () => {
-  test('gives small uploads the floor rather than a few milliseconds', () => {
+  test('leaves time to send the file after one request stalls for its whole 60 s', () => {
     assert.strictEqual(uploadBudgetMs(0), 60_000);
-    assert.strictEqual(uploadBudgetMs(3.5 * 1024 * 1024), 60_000);
+    assert.ok(uploadBudgetMs(27.5 * 1024 * 1024) > 60_000 + 50_000);
   });
 
   test('scales with size once past the floor, well under the 15-minute token', () => {

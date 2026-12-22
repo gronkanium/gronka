@@ -179,7 +179,11 @@ export async function fetchToFile(url, options = {}, { maxSize, ext = '' } = {})
   return {
     ...written,
     headers: response.headers,
-    contentType: response.headers['content-type'] || '',
+    // S3 uploads can carry mp4's other registered name, which nothing downstream knows.
+    contentType: (response.headers['content-type'] || '').replace(
+      /^application\/mp4/i,
+      'video/mp4'
+    ),
   };
 }
 

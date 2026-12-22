@@ -20,6 +20,21 @@ import os from 'node:os';
 import path from 'node:path';
 
 describe('source-specific file downloads', () => {
+  test('an mp4 served as application/mp4 is a video, named and typed as one', async () => {
+    const originalGet = axios.get;
+    axios.get = async () => ({
+      data: Readable.from([Buffer.from('\x00\x00\x00\x20ftypisom')]),
+      headers: { 'content-type': 'application/mp4' },
+    });
+    try {
+      const file = await withJobDir(() => downloadDirectMedia('https://files.example/clip'));
+      assert.strictEqual(file.contentType, 'video/mp4');
+      assert.strictEqual(file.filename, 'clip.mp4');
+    } finally {
+      axios.get = originalGet;
+    }
+  });
+
   test('Rule34 CDN files use the site referer and retain guarded requests', async () => {
     const originalGet = axios.get;
     const calls = [];

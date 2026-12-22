@@ -165,7 +165,7 @@ function filenameFor(file, url) {
   if (named) return sanitizeFilename(named);
   try {
     const name = path.basename(new URL(url).pathname);
-    const ext = path.extname(name) ? '' : extensionForType(file.headers['content-type']);
+    const ext = path.extname(name) ? '' : extensionForType(file.contentType);
     if (name && name !== '/') return sanitizeFilename(name + ext);
   } catch {
     // keep the default
@@ -175,8 +175,7 @@ function filenameFor(file, url) {
 
 async function fetchAnyFile(url, userAgent) {
   const file = await guardedFetch(url, userAgent);
-  const contentType = file.headers['content-type'] || '';
-  return withExtension({ ...file, contentType, filename: filenameFor(file, url) });
+  return withExtension({ ...file, filename: filenameFor(file, url) });
 }
 
 export async function downloadFileFromUrl(url, client = null, options = {}) {

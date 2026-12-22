@@ -21,7 +21,7 @@ import {
   fetchPage,
 } from './ssrf-guard.js';
 import { OUTPUT_FORMATS } from './output-formats.js';
-import { BROWSER_USER_AGENT } from './browser-agent.js';
+import { BOT_USER_AGENT, BROWSER_USER_AGENT } from './browser-agent.js';
 import { hostOf, isBilibiliCdnHost, BILIBILI_REFERER, hostUnder } from './url-host.js';
 
 const logger = createLogger('file-downloader');
@@ -132,6 +132,9 @@ export function getDirectMediaHeaders(url) {
   // It answers 403 to any other site as referer, discord's default included.
   if (host === 'video.twimg.com') {
     return { Referer: 'https://x.com/' };
+  }
+  if (hostUnder(host, 'donmai.us')) {
+    return { 'User-Agent': BOT_USER_AGENT };
   }
   return isBilibiliCdnHost(host) ? { Referer: BILIBILI_REFERER } : {};
 }

@@ -4,11 +4,10 @@ import { NetworkError, ValidationError, withCause, describeCause, contentGone } 
 import { downloadFileFromUrl } from './file-downloader.js';
 import { ssrfGuardedRequest, MAX_PAGE_BYTES } from './ssrf-guard.js';
 import { normalizeHost } from './url-host.js';
+import { BOT_USER_AGENT } from './browser-agent.js';
 
 const logger = createLogger('booru');
 
-// API and media download both: e621 bans browser UAs, danbooru's API and CDN 403 our Chrome one.
-const BOORU_UA = 'gronka (+https://github.com/gronkanium/gronka)';
 const API_TIMEOUT_MS = 20000;
 
 // Danbooru-style boards expose the post directly at /posts/<id>.json.
@@ -92,15 +91,6 @@ function parsePostId(pathname) {
   return match ? match[1] : null;
 }
 
-// A bare cdn.donmai.us link skips the post API but its CDN still 403s the Chrome UA.
-export function booruCdnUserAgent(url) {
-  try {
-    return new URL(url).hostname.toLowerCase().endsWith('.donmai.us') ? BOORU_UA : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function isBooruUrl(url) {
   try {
     const { hostname, pathname } = new URL(url);
@@ -118,7 +108,7 @@ async function getJson(apiUrl) {
     timeout: API_TIMEOUT_MS,
     maxContentLength: MAX_PAGE_BYTES,
     maxRedirects: 5,
-    headers: { 'User-Agent': BOORU_UA, Accept: 'application/json' },
+    headers: { 'User-Agent': BOT_USER_AGENT, Accept: 'application/json' },
     validateStatus: status => status >= 200 && status < 400,
   });
   return response.data;
@@ -157,7 +147,7 @@ export async function downloadFromBooru(url) {
   }
 
   logger.debug(`Extracted ${site.name} media URL: ${fileUrl}`);
-  const result = await downloadFileFromUrl(fileUrl, null, { userAgent: BOORU_UA });
+  const result = await downloadFileFromUrl(fileUrl, null, { userAgent: BOT_USER_AGENT });
   logger.debug(
     `Downloaded ${site.name} media: ${result.filename} (${result.size} bytes, ${result.contentType})`
   );

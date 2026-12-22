@@ -9,7 +9,7 @@ import {
 } from '../utils/gallery-dl.js';
 import { isDeviationUrl, downloadFromDeviantArt } from '../utils/deviantart.js';
 import { isHentaiGifzUrl, downloadFromHentaiGifz, HENTAIGIFZ_HOSTS } from '../utils/hentaigifz.js';
-import { isBooruUrl, downloadFromBooru, booruCdnUserAgent, BOORU_SITES } from '../utils/booru.js';
+import { isBooruUrl, downloadFromBooru, BOORU_SITES } from '../utils/booru.js';
 import { isRule34Url, downloadFromRule34, RULE34_HOSTS } from '../utils/rule34.js';
 import { isPinterestUrl, isPinterestHost, downloadFromPinterest } from '../utils/pinterest.js';
 import { isKlipyUrl, downloadFromKlipy, KLIPY_HOSTS } from '../utils/klipy.js';
@@ -142,7 +142,7 @@ export const ENGINES = {
   direct: {
     name: 'direct file',
     extract: (url, ctx) =>
-      downloadDirectMedia(url, ctx.client, { userAgent: booruCdnUserAgent(url) }).catch(error => {
+      downloadDirectMedia(url, ctx.client).catch(error => {
         const trimming = (ctx.startTime ?? null) !== null || (ctx.duration ?? null) !== null;
         if (error.code !== 'TOO_LARGE' || !trimming) throw error;
         return clipDirectVideo(url, ctx);

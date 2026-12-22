@@ -92,6 +92,28 @@ describe('source-specific file downloads', () => {
     }
   });
 
+  test('danbooru files download by link even though their CDN 403s a browser user agent', async () => {
+    const originalGet = axios.get;
+    const agents = [];
+    axios.get = async (url, options) => {
+      agents.push(options.headers['User-Agent']);
+      return {
+        data: Readable.from([Buffer.from('\x00\x00\x00\x20ftypisom')]),
+        headers: { 'content-type': 'video/mp4' },
+      };
+    };
+    try {
+      await withJobDir(async () => {
+        await downloadDirectMedia('https://cdn.donmai.us/original/1a/dc/a.mp4');
+        await downloadDirectMedia('https://notdonmai.us/a.mp4');
+      });
+      assert.match(agents[0], /^gronka/);
+      assert.match(agents[1], /^Mozilla/);
+    } finally {
+      axios.get = originalGet;
+    }
+  });
+
   test('a stalled or 5xx download is tried once more before failing', async () => {
     const originalGet = axios.get;
     const stalls = [

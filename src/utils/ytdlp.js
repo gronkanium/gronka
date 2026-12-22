@@ -248,6 +248,8 @@ const FAILURES = [
   [/unable to download video data: HTTP Error 404/, regionCopyMissing],
   // Medal answers 403 until a fresh clip finishes publishing, usually within a minute.
   [/HTTP Error 403/, url => hostIn(url, siteHosts('medal')) && notPublishedYet()],
+  // Reddit's video storage answers 403, not 404, for a video it no longer has.
+  [/Unable to download webpage: HTTP Error 403/, url => isRedditManifest(url) && contentGone()],
   [/may still be uploading or processing/, () => notPublishedYet()],
   // A 404 from an API can be the site moving it; a 410 is the post gone either way.
   [

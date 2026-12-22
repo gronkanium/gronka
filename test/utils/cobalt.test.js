@@ -205,6 +205,19 @@ describe('cobalt utilities', () => {
       );
     });
 
+    test('reads a bare v.redd.it link as its manifest, and leaves its file links alone', () => {
+      const manifest = 'https://v.redd.it/6a6zm5ormr8i1/HLSPlaylist.m3u8';
+      for (const url of [
+        'https://v.redd.it/6a6zm5ormr8i1',
+        'http://v.redd.it/6a6zm5ormr8i1/?a=1',
+      ]) {
+        assert.strictEqual(canonicalizeMirrorUrl(url), manifest);
+      }
+      for (const url of [`${manifest}?a=1&v=1`, 'https://v.redd.it/abc/DASH_720.mp4']) {
+        assert.strictEqual(canonicalizeMirrorUrl(url), url);
+      }
+    });
+
     test('drops the d. direct-file prefix on mirrors', () => {
       assert.strictEqual(
         canonicalizeMirrorUrl('https://d.tiktokez.com/@a/video/7660684575982603550'),
@@ -354,12 +367,8 @@ describe('cobalt utilities', () => {
         assert.strictEqual(canonicalizeMirrorUrl(input), post);
         assert.strictEqual(isRedditPostUrl(canonicalizeMirrorUrl(input)), true);
       }
-      for (const media of [
-        'https://i.redd.it/svkhd26e05je1.png',
-        'https://v.redd.it/exhn7hikrnse1',
-      ]) {
-        assert.strictEqual(canonicalizeMirrorUrl(media), media);
-      }
+      const image = 'https://i.redd.it/svkhd26e05je1.png';
+      assert.strictEqual(canonicalizeMirrorUrl(image), image);
     });
 
     test('preserves the query string', () => {

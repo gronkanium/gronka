@@ -156,6 +156,11 @@ export function canonicalizeMirrorUrl(url) {
     if (redditId) {
       return `https://www.reddit.com/comments/${redditId}`;
     }
+    // A bare video link redirects to a page yt-dlp cannot read; its manifest is public.
+    const redditVideo = host === 'v.redd.it' && urlObj.pathname.match(REDDIT_SHORT_PATH)?.[1];
+    if (redditVideo) {
+      return `https://v.redd.it/${redditVideo}/HLSPlaylist.m3u8`;
+    }
     // hentaihaven.com's video servers are gone and its shows moved to .xxx; a series link opens at episode 1.
     const haven = /^hentaihaven\.(com|xxx)$/.test(host)
       ? urlObj.pathname.match(HENTAIHAVEN_PATH)

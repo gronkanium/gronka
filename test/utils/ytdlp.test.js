@@ -316,6 +316,13 @@ describe('ytdlp utilities', () => {
       assert.strictEqual(code('HTTP Error 403', 'https://youtu.be/x'), 'YTDLP_UNKNOWN');
     });
 
+    test('a reddit video its storage refuses is gone, not an unknown failure', () => {
+      const line =
+        'ERROR: [generic] HLSPlaylist: Unable to download webpage: HTTP Error 403: Forbidden';
+      assert.strictEqual(code(line, 'https://v.redd.it/abc/HLSPlaylist.m3u8?a=1'), 'CONTENT_GONE');
+      assert.strictEqual(code(line, 'https://example.com/HLSPlaylist.m3u8'), 'YTDLP_UNKNOWN');
+    });
+
     test('a video the site is still processing says to try again soon', () => {
       const line =
         'ERROR: [Streamable] x8nhxg: This video is currently unavailable. It may still be uploading or processing.';

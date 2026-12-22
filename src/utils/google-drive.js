@@ -1,6 +1,7 @@
-import { downloadDirectMedia } from './file-downloader.js';
+import fsp from 'node:fs/promises';
+import { downloadDirectMedia, downloadFileFromUrl, isMediaResponse } from './file-downloader.js';
 import { NetworkError, ValidationError, withCause } from './errors.js';
-import { fetchPage } from './ssrf-guard.js';
+import { MAX_PAGE_BYTES } from './ssrf-guard.js';
 
 export const DRIVE_HOSTS = ['drive.google.com', 'drive.usercontent.google.com'];
 
@@ -46,14 +47,9 @@ export function driveFormUrl(html) {
 }
 
 export async function downloadGoogleDrive(url, client = null) {
-  const direct = googleDriveDownloadUrl(url);
-  try {
-    return await downloadDirectMedia(direct, client);
-  } catch (error) {
-    if (error.code !== 'NOT_MEDIA') throw error;
-  }
-  const { data } = await fetchPage(direct, { failMessage: 'could not reach google drive.' });
-  const page = String(data);
+  const answer = await downloadFileFromUrl(googleDriveDownloadUrl(url), client);
+  if (isMediaResponse(answer.contentType, answer.head)) return answer;
+  const page = answer.size > MAX_PAGE_BYTES ? '' : await fsp.readFile(answer.path, 'utf8');
   const next = driveFormUrl(page);
   if (next) return downloadDirectMedia(next, client);
   const title = /<title>([^<]*)<\/title>/i.exec(page)?.[1]?.trim() || 'a page with no title';

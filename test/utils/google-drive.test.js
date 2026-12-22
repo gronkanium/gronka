@@ -91,6 +91,23 @@ describe('downloadGoogleDrive', () => {
       }
     ));
 
+  test('reads the page it already has: asking again can answer with the whole file', () =>
+    withDrive(
+      (url, call) => {
+        if (url.includes('uuid=')) return mp4;
+        if (call === 1) return html(virusPage);
+        throw Object.assign(new Error('maxContentLength size of 2097152 exceeded'), {
+          code: 'ERR_BAD_RESPONSE',
+          config: { url },
+        });
+      },
+      async calls => {
+        const file = await downloadGoogleDrive(link);
+        assert.equal(file.contentType, 'video/mp4');
+        assert.equal(calls.length, 2);
+      }
+    ));
+
   test('a private file says it is not shared, and records the page it got', () =>
     withDrive(
       () => html('<html><title>Google Drive: Sign-in</title></html>'),

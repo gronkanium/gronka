@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.4.0](https://github.com/gronkanium/gronka/compare/v6.3.13...v6.4.0) (2026-12-22)
+
+
+### Features
+
+* **download:** support YouPorn, and the spankbang.party and you-porn.com mirrors ([fbbb17d](https://github.com/gronkanium/gronka/commit/fbbb17d28aac4fdabd0ed2bc42877fd470d96b24))
+
+
+### Bug Fixes
+
+* send the Discord acknowledgement again when the first one hangs ([26ea9a2](https://github.com/gronkanium/gronka/commit/26ea9a26391a78b664563d66c010869f0c84c713))
+* **convert:** fetch danbooru files with the user agent their CDN accepts ([10c49b5](https://github.com/gronkanium/gronka/commit/10c49b5d9ae0720f3582452207a7afbadd26754b))
+* **download:** accept mp4 files a server labels application/mp4 ([1d7d6de](https://github.com/gronkanium/gronka/commit/1d7d6de1381fc7cc50c1936f11674da93d6249d7))
+* **download:** open image results and video files behind Google and fxtwitter redirect links ([0584480](https://github.com/gronkanium/gronka/commit/05844809359a36a3d6351dd2fe5d9d62b46a7eb7))
+* **download:** read bare v.redd.it links, and say when Reddit no longer has the video ([8ecd387](https://github.com/gronkanium/gronka/commit/8ecd3874faf9e119cc0e1fda3a4c9416021708df))
+* **download:** read Google Drive's warning page once instead of asking for it again ([104f611](https://github.com/gronkanium/gronka/commit/104f611b08e51ce16f314ac44e6f4702f921c241))
+* **download:** read Tenor links again after its page changed ([48a37dc](https://github.com/gronkanium/gronka/commit/48a37dc42f4a4107c16e7839f8aea7b071bc29b9))
+* **download:** try a blocked TikTok post from its uploader's country before calling it deleted ([40305aa](https://github.com/gronkanium/gronka/commit/40305aa786423dea57fb1616fed72be6fd43bef9))
+* **r2:** leave time to retry an upload whose first request stalls ([06baf27](https://github.com/gronkanium/gronka/commit/06baf27f2f8380a381ecf5fc7036a87b626a287e))
+
 ## [6.3.13](https://github.com/gronkanium/gronka/compare/v6.3.12...v6.3.13) (2026-12-21)
 
 

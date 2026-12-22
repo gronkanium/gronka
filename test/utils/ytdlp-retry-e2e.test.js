@@ -330,6 +330,35 @@ if (!mocksSupported) {
       assert.strictEqual(spawnCallLog.length, 1);
     });
 
+    const profile = language =>
+      `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({
+        __DEFAULT_SCOPE__: { 'webapp.user-detail': { userInfo: { user: { language } } } },
+      })}</script>`;
+    const relays = [
+      {
+        active: true,
+        socks_name: 'br-sao-wg-socks5-201.relays.mullvad.net',
+        socks_port: 1080,
+        country_name: 'Brazil',
+        country_code: 'br',
+      },
+    ];
+    const withLanguage = async (language, behaviors) => {
+      const originalGet = axios.get;
+      axios.get = async target => ({
+        data: target.includes('mullvad.net') ? relays : profile(language),
+      });
+      process.env.GEO_PROXY_URL = 'http://vpn:8888';
+      spawnCallLog = [];
+      spawnBehaviors = behaviors;
+      try {
+        return await downloadWithYtdlp(url, { maxSize: Infinity }).catch(caught => caught);
+      } finally {
+        axios.get = originalGet;
+        delete process.env.GEO_PROXY_URL;
+      }
+    };
+
     describe('a post tiktok blocks from this address', () => {
       function ipBlocked(child) {
         child.stderr.emit(
@@ -358,9 +387,24 @@ if (!mocksSupported) {
         assert.ok(spawnCallLog[1].args.includes('--proxy'));
       });
 
-      test('reads as gone when the geo proxy is blocked too', async () => {
-        const error = await viaProxy([ipBlocked, ipBlocked]);
+      test("is retried from its uploader's country when the geo proxy is blocked too", async () => {
+        const result = await withLanguage('pt', [ipBlocked, ipBlocked, success]);
+        assert.ok(result.size > 0);
+        assert.strictEqual(spawnCallLog.length, 3);
+        const { args } = spawnCallLog[2];
+        assert.match(args[args.indexOf('--proxy') + 1], /^socks5h:\/\/127\.0\.0\.1:\d+$/);
+      });
+
+      test("reads as gone when its uploader's country is blocked too", async () => {
+        const error = await withLanguage('pt', [ipBlocked, ipBlocked, ipBlocked]);
         assert.strictEqual(error.code, 'CONTENT_GONE');
+        assert.strictEqual(spawnCallLog.length, 3);
+      });
+
+      test('reads as gone when no vpn exit is in that country', async () => {
+        const error = await withLanguage('ja', [ipBlocked, ipBlocked]);
+        assert.strictEqual(error.code, 'CONTENT_GONE');
+        assert.match(error.cause.message, /IP address is blocked.*Japan/);
         assert.strictEqual(spawnCallLog.length, 2);
       });
     });
@@ -375,34 +419,6 @@ if (!mocksSupported) {
         );
         child.emit('close', 1);
       }
-      const profile = language =>
-        `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({
-          __DEFAULT_SCOPE__: { 'webapp.user-detail': { userInfo: { user: { language } } } },
-        })}</script>`;
-      const relays = [
-        {
-          active: true,
-          socks_name: 'br-sao-wg-socks5-201.relays.mullvad.net',
-          socks_port: 1080,
-          country_name: 'Brazil',
-          country_code: 'br',
-        },
-      ];
-      const withLanguage = async (language, behaviors) => {
-        const originalGet = axios.get;
-        axios.get = async target => ({
-          data: target.includes('mullvad.net') ? relays : profile(language),
-        });
-        process.env.GEO_PROXY_URL = 'http://vpn:8888';
-        spawnCallLog = [];
-        spawnBehaviors = behaviors;
-        try {
-          return await downloadWithYtdlp(url, { maxSize: Infinity }).catch(caught => caught);
-        } finally {
-          axios.get = originalGet;
-          delete process.env.GEO_PROXY_URL;
-        }
-      };
 
       test('is retried through a vpn exit in the country its uploader language points to', async () => {
         const result = await withLanguage('pt', [crossBorder, success]);

@@ -243,7 +243,9 @@ const FAILURES = [
         { countries: [] }
       ),
   ],
-  [/Your IP address is blocked|status code 102\d\d/i, () => contentGone()],
+  // Deleted posts and posts locked to one country read the same here; the uploader's country tells.
+  [/Your IP address is blocked/, () => Object.assign(contentGone(), { countries: [] })],
+  [/status code 102\d\d/i, () => contentGone()],
   // TikTok US storage is missing some videos its global CDN still serves.
   [/unable to download video data: HTTP Error 404/, regionCopyMissing],
   // Medal answers 403 until a fresh clip finishes publishing, usually within a minute.
@@ -692,7 +694,12 @@ async function executeYtdlpWithRetry(url, outputDir, options) {
     const trimming = options.startTime != null || options.duration != null;
     if (error.code === 'REGION_COPY_MISSING' && process.env.GEO_PROXY_URL && !trimming) {
       logger.warn(`No local copy of this video, retrying through the geo proxy: ${url}`);
-      return await executeYtdlp(url, outputDir, { ...options, viaGeoProxy: true });
+      return await executeYtdlp(url, outputDir, { ...options, viaGeoProxy: true }).catch(
+        blocked => {
+          if (!blocked.countries) throw blocked;
+          return viaAllowedCountry(url, outputDir, options, blocked);
+        }
+      );
     }
     if (error.code === 'GEO_BLOCKED' && process.env.GEO_PROXY_URL && !trimming) {
       return await viaAllowedCountry(url, outputDir, options, error);

@@ -1,4 +1,3 @@
-import axios from 'axios';
 import path from 'path';
 import { createLogger } from './logger.js';
 import { validateUrl } from './validation.js';
@@ -19,9 +18,10 @@ import {
   BLOCKED_DESTINATION_MESSAGE,
   isSsrfBlockedError,
   ssrfGuardedRequest,
-  MAX_PAGE_BYTES,
+  fetchPage,
 } from './ssrf-guard.js';
 import { OUTPUT_FORMATS } from './output-formats.js';
+import { BROWSER_USER_AGENT } from './browser-agent.js';
 import { hostOf, isBilibiliCdnHost, BILIBILI_REFERER, hostUnder } from './url-host.js';
 
 const logger = createLogger('file-downloader');
@@ -246,106 +246,23 @@ export const TENOR_VIEW_URL =
   /^https?:\/\/(www\.)?tenor\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?view\/.+-gif-(\d+)/i;
 
 export async function parseTenorUrl(url) {
+  const gifId = url.match(TENOR_VIEW_URL)?.[2];
+  if (!gifId) throw new ValidationError('invalid Tenor URL format');
+  const { data: html } = await fetchPage(url, {
+    failMessage: 'could not reach tenor.',
+    headers: { 'User-Agent': BROWSER_USER_AGENT },
+  });
+  const store = /<script[^>]*id=["']store-cache["'][^>]*>(.*?)<\/script>/is.exec(html)?.[1];
   try {
-    const match = url.match(TENOR_VIEW_URL);
-
-    if (!match) {
-      throw new ValidationError('invalid Tenor URL format');
-    }
-
-    const gifId = match[2];
-    logger.debug(`Parsing Tenor URL, extracted GIF ID: ${gifId}`);
-
-    // Try to fetch the page and parse meta tags
-    try {
-      const headers = getRequestHeaders();
-      // Remove Discord referer for Tenor URLs
-      delete headers.Referer;
-      const response = await axios.get(url, {
-        ...ssrfGuardedRequest(),
-        timeout: 30000,
-        maxContentLength: MAX_PAGE_BYTES,
-        maxRedirects: 5,
-        headers,
-      });
-
-      const html = response.data;
-
-      // Match script tag with id="store-cache" (attributes can be in any order)
-      const storeCacheMatch = html.match(
-        /<script[^>]*id=["']store-cache["'][^>]*>(.*?)<\/script>/is
-      );
-      if (storeCacheMatch && storeCacheMatch[1]) {
-        try {
-          const storeData = JSON.parse(storeCacheMatch[1]);
-          // Navigate to gifs.byId[gifId].results[0].media_formats.gif.url
-          if (
-            storeData.gifs &&
-            storeData.gifs.byId &&
-            storeData.gifs.byId[gifId] &&
-            storeData.gifs.byId[gifId].results &&
-            storeData.gifs.byId[gifId].results[0] &&
-            storeData.gifs.byId[gifId].results[0].media_formats &&
-            storeData.gifs.byId[gifId].results[0].media_formats.gif &&
-            storeData.gifs.byId[gifId].results[0].media_formats.gif.url
-          ) {
-            const gifUrl = storeData.gifs.byId[gifId].results[0].media_formats.gif.url;
-            logger.debug(`Found GIF URL from store-cache JSON: ${gifUrl}`);
-            return gifUrl;
-          }
-        } catch (error) {
-          logger.warn(`Failed to parse store-cache JSON: ${error.message}`);
-        }
-      }
-
-      const ogImageMatch = html.match(
-        /<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i
-      );
-      if (ogImageMatch && ogImageMatch[1]) {
-        const gifUrl = ogImageMatch[1];
-        logger.debug(`Found GIF URL from og:image meta tag: ${gifUrl}`);
-        return gifUrl;
-      }
-
-      const metaImageMatch = html.match(/<meta\s+name=["']image["']\s+content=["']([^"']+)["']/i);
-      if (metaImageMatch && metaImageMatch[1]) {
-        const gifUrl = metaImageMatch[1];
-        logger.debug(`Found GIF URL from image meta tag: ${gifUrl}`);
-        return gifUrl;
-      }
-
-      const jsonLdMatch = html.match(
-        /<script[^>]*type=["']application\/ld\+json["'][^>]*>(.*?)<\/script>/is
-      );
-      if (jsonLdMatch) {
-        try {
-          const jsonLd = JSON.parse(jsonLdMatch[1]);
-          if (jsonLd.image && typeof jsonLd.image === 'string') {
-            logger.debug(`Found GIF URL from JSON-LD: ${jsonLd.image}`);
-            return jsonLd.image;
-          }
-          if (jsonLd.image && jsonLd.image.url) {
-            logger.debug(`Found GIF URL from JSON-LD image object: ${jsonLd.image.url}`);
-            return jsonLd.image.url;
-          }
-        } catch {
-          // Ignore JSON parsing errors
-        }
-      }
-    } catch (error) {
-      logger.warn(
-        `Failed to parse Tenor page HTML: ${error.message}, falling back to direct URL pattern`
-      );
-    }
-
-    const directUrl = `https://c.tenor.com/${gifId}/tenor.gif`;
-    logger.debug(`Using fallback direct URL pattern: ${directUrl}`);
-    return directUrl;
+    const gif = JSON.parse(store).gifs.byId[`g:${gifId}`].results[0].media_formats.gif.url;
+    if (gif) return gif;
   } catch (error) {
-    if (error instanceof ValidationError) {
-      throw error;
-    }
-    logger.warn(`Tenor URL parse failed: ${error.message}`);
-    throw withCause(new NetworkError('failed to parse the tenor url.'), error);
+    logger.warn(`Tenor page state changed, using its preview image: ${error.message}`);
   }
+  const preview = /<meta\b[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i.exec(html);
+  if (preview) return preview[1];
+  throw withCause(
+    new NetworkError('tenor changed its page and cannot be read yet.'),
+    'tenor: page had no store-cache gif and no og:image'
+  );
 }

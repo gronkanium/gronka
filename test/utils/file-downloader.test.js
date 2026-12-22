@@ -329,177 +329,60 @@ describe('file downloader utilities', () => {
   });
 
   describe('parseTenorUrl', () => {
-    test('extracts GIF URL from store-cache JSON', async () => {
-      const tenorUrl = 'https://tenor.com/view/test-gif-1234567890';
-      const mockGifUrl = 'https://media.tenor.com/images/test.gif';
-
-      // Mock axios.get to return HTML with store-cache JSON
-      const originalGet = axios.get;
-      axios.get = async () => {
-        return {
-          data: `<html><head><script id="store-cache">${JSON.stringify({
-            gifs: {
-              byId: {
-                1234567890: {
-                  results: [
-                    {
-                      media_formats: {
-                        gif: {
-                          url: mockGifUrl,
-                        },
-                      },
-                    },
-                  ],
-                },
-              },
-            },
-          })}</script></head></html>`,
-        };
-      };
-
+    const link = 'https://tenor.com/view/test-gif-1234567890';
+    const gif = 'https://media1.tenor.com/m/abc/test.gif';
+    const preview = 'https://media1.tenor.com/m/abd/test.gif';
+    const store = `<script class="dynamic" id="store-cache" type="text/x-cache">${JSON.stringify({
+      gifs: { byId: { 'g:1234567890': { results: [{ media_formats: { gif: { url: gif } } }] } } },
+    })}</script>`;
+    const meta = `<meta class="dynamic" property="og:image" content="${preview}">`;
+    const jsonLd = `<script class="dynamic" type="application/ld+json">${JSON.stringify({
+      image: { url: link, contentUrl: gif },
+    })}</script>`;
+    const parse = async (url, page) => {
+      const spy = spyOn(axios, 'get').mockResolvedValue({ data: page });
       try {
-        const result = await parseTenorUrl(tenorUrl);
-        assert.strictEqual(result, mockGifUrl);
-      } finally {
-        axios.get = originalGet;
-      }
-    });
-
-    test('extracts GIF URL from og:image meta tag', async () => {
-      const tenorUrl = 'https://tenor.com/view/test-gif-1234567890';
-      const mockGifUrl = 'https://media.tenor.com/images/test.gif';
-
-      const originalGet = axios.get;
-      axios.get = async () => {
-        return {
-          data: `<html><head><meta property="og:image" content="${mockGifUrl}"></head></html>`,
-        };
-      };
-
-      try {
-        const result = await parseTenorUrl(tenorUrl);
-        assert.strictEqual(result, mockGifUrl);
-      } finally {
-        axios.get = originalGet;
-      }
-    });
-
-    test('falls back to direct URL pattern when parsing fails', async () => {
-      const tenorUrl = 'https://tenor.com/view/test-gif-1234567890';
-      const expectedUrl = 'https://c.tenor.com/1234567890/tenor.gif';
-
-      const originalGet = axios.get;
-      axios.get = async () => {
-        return {
-          data: '<html><head></head></html>', // No GIF data in HTML
-        };
-      };
-
-      try {
-        const result = await parseTenorUrl(tenorUrl);
-        assert.strictEqual(result, expectedUrl);
-      } finally {
-        axios.get = originalGet;
-      }
-    });
-
-    test('falls back to direct URL pattern on network error', async () => {
-      const tenorUrl = 'https://tenor.com/view/test-gif-1234567890';
-      const expectedUrl = 'https://c.tenor.com/1234567890/tenor.gif';
-
-      const originalGet = axios.get;
-      axios.get = async () => {
-        throw new Error('Network error');
-      };
-
-      try {
-        const result = await parseTenorUrl(tenorUrl);
-        assert.strictEqual(result, expectedUrl);
-      } finally {
-        axios.get = originalGet;
-      }
-    });
-
-    test('extracts GIF URL from JSON-LD', async () => {
-      const tenorUrl = 'https://tenor.com/view/test-gif-1234567890';
-      const mockGifUrl = 'https://media.tenor.com/images/test.gif';
-
-      const originalGet = axios.get;
-      axios.get = async () => {
-        return {
-          data: `<html><head><script type="application/ld+json">${JSON.stringify({
-            image: mockGifUrl,
-          })}</script></head></html>`,
-        };
-      };
-
-      try {
-        const result = await parseTenorUrl(tenorUrl);
-        assert.strictEqual(result, mockGifUrl);
-      } finally {
-        axios.get = originalGet;
-      }
-    });
-
-    test('parses localized Tenor pages', async () => {
-      const spy = spyOn(axios, 'get').mockResolvedValue({
-        data: '<meta property="og:image" content="https://media.tenor.com/abc/tenor.gif">',
-      });
-      try {
-        assert.equal(
-          await parseTenorUrl('https://tenor.com/en-GB/view/dance-gif-123'),
-          'https://media.tenor.com/abc/tenor.gif'
-        );
+        return await parseTenorUrl(url);
       } finally {
         spy.mockRestore();
       }
+    };
+
+    test('takes the full-size gif from the page state', async () => {
+      assert.strictEqual(await parse(link, meta + store + jsonLd), gif);
     });
 
-    test('throws error for invalid Tenor URL format', async () => {
-      const invalidUrl = 'https://example.com/not-a-tenor-url';
+    test('takes the preview image when the page state is missing or changed', async () => {
+      assert.strictEqual(await parse(link, meta + jsonLd), preview);
+      assert.strictEqual(
+        await parse(link, `${meta}<script id="store-cache">{"gifs":{}}</script>`),
+        preview
+      );
+    });
 
-      await assert.rejects(async () => await parseTenorUrl(invalidUrl), {
-        name: 'ValidationError',
-        message: 'invalid Tenor URL format',
+    test('says tenor changed when the page names no gif, never a guessed or page address', async () => {
+      await assert.rejects(parse(link, jsonLd), error => {
+        assert.match(error.message, /changed its page/);
+        assert.match(error.cause.message, /no store-cache gif/);
+        return true;
       });
     });
 
-    test('handles Tenor URL with www prefix', async () => {
-      const tenorUrl = 'https://www.tenor.com/view/test-gif-1234567890';
-      const expectedUrl = 'https://c.tenor.com/1234567890/tenor.gif';
-
-      const originalGet = axios.get;
-      axios.get = async () => {
-        return {
-          data: '<html><head></head></html>',
-        };
-      };
-
-      try {
-        const result = await parseTenorUrl(tenorUrl);
-        assert.strictEqual(result, expectedUrl);
-      } finally {
-        axios.get = originalGet;
+    test('reads localized, www and upper-case links', async () => {
+      for (const url of [
+        'https://tenor.com/en-GB/view/dance-gif-1234567890',
+        'https://www.tenor.com/view/test-gif-1234567890',
+        'https://TENOR.com/view/TEST-gif-1234567890',
+      ]) {
+        assert.strictEqual(await parse(url, store), gif);
       }
     });
 
-    test('handles case-insensitive URL matching', async () => {
-      const tenorUrl = 'https://TENOR.com/view/TEST-gif-1234567890';
-      const expectedUrl = 'https://c.tenor.com/1234567890/tenor.gif';
-
-      const originalGet = axios.get;
-      axios.get = async () => {
-        return {
-          data: '<html><head></head></html>',
-        };
-      };
-
-      try {
-        const result = await parseTenorUrl(tenorUrl);
-        assert.strictEqual(result, expectedUrl);
-      } finally {
-        axios.get = originalGet;
-      }
+    test('refuses a link that is not a tenor gif', async () => {
+      await assert.rejects(parse('https://example.com/not-a-tenor-url', store), {
+        name: 'ValidationError',
+        message: 'invalid Tenor URL format',
+      });
     });
   });
 

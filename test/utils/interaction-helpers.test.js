@@ -1,5 +1,6 @@
 import { test, describe } from 'bun:test';
 import assert from 'node:assert';
+import { MessageFlags } from 'discord.js';
 import {
   safeInteractionReply,
   safeInteractionEditReply,
@@ -194,6 +195,67 @@ describe('interaction helpers', () => {
       const [step] = interaction.deliveryError.trail;
       assert.strictEqual(step.step, 'acknowledge');
       assert.match(step.error, /^arrived 100 ms old, deferred at 3\d{3} ms, refused after \d+ ms$/);
+    });
+
+    test('a defer stuck on a dead connection is sent again inside the 3 s window', async () => {
+      let sent = 0;
+      const interaction = {
+        replied: false,
+        deferred: false,
+        deferReply: () => (++sent === 1 ? new Promise(() => {}) : Promise.resolve()),
+      };
+      const started = Date.now();
+      assert.strictEqual(await safeInteractionDeferReply(interaction), true);
+      assert.strictEqual(sent, 2);
+      assert.ok(Date.now() - started < 2000);
+    });
+
+    test('a second defer Discord calls already acknowledged means the first one arrived', async () => {
+      let sent = 0;
+      const interaction = {
+        replied: false,
+        deferred: false,
+        deferReply: () =>
+          ++sent === 1
+            ? new Promise(() => {})
+            : Promise.reject(Object.assign(new Error('already acknowledged'), { code: 40060 })),
+      };
+      const options = { flags: MessageFlags.Ephemeral };
+      assert.strictEqual(await safeInteractionDeferReply(interaction, options), true);
+      assert.strictEqual(interaction.deferred, true);
+      assert.strictEqual(interaction.ephemeral, true);
+    });
+
+    test('the first defer failing after the resend does not lose the one that lands', async () => {
+      for (const error of [
+        Object.assign(new Error('already acknowledged'), { code: 40060 }),
+        Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+      ]) {
+        let sent = 0;
+        const interaction = {
+          replied: false,
+          deferred: false,
+          deferReply: async () => {
+            const first = ++sent === 1;
+            await Bun.sleep(first ? 550 : 200);
+            if (first) throw error;
+          },
+        };
+        assert.strictEqual(await safeInteractionDeferReply(interaction), true);
+      }
+    });
+
+    test('two refused defers report what Discord said', async () => {
+      const refused = Object.assign(new Error('Unknown interaction'), { code: 10062 });
+      const interaction = {
+        replied: false,
+        deferred: false,
+        createdTimestamp: Date.now(),
+        receivedAt: Date.now(),
+        deferReply: () => Bun.sleep(550).then(() => Promise.reject(refused)),
+      };
+      assert.strictEqual(await safeInteractionDeferReply(interaction), false);
+      assert.strictEqual(interaction.deliveryError, refused);
     });
 
     test('returns true on successful defer', async () => {

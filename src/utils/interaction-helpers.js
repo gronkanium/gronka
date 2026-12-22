@@ -1,3 +1,4 @@
+import { MessageFlags, MessageFlagsBitField } from 'discord.js';
 import { createLogger } from './logger.js';
 
 const logger = createLogger('interaction-helpers');
@@ -96,6 +97,28 @@ export async function safeInteractionFollowUp(interaction, options) {
   }
 }
 
+// Discord waits 3 s, and a dead pooled connection hangs for the whole REST timeout.
+const ACK_RESEND_MS = 500;
+
+async function deferInTime(interaction, options) {
+  const first = interaction.deferReply(options);
+  const answered = await Promise.race([
+    first.then(() => true),
+    new Promise(resolve => setTimeout(resolve, ACK_RESEND_MS, false)),
+  ]);
+  if (answered) return;
+  const acknowledged = error => {
+    // The other request arrived and only its answer is missing.
+    if (error.code !== 40060) throw error;
+    interaction.deferred = true;
+    interaction.ephemeral = new MessageFlagsBitField(options.flags).has(MessageFlags.Ephemeral);
+  };
+  const both = [first, interaction.deferReply(options)].map(sent => sent.catch(acknowledged));
+  await Promise.any(both).catch(({ errors }) => {
+    throw errors[1];
+  });
+}
+
 export async function safeInteractionDeferReply(interaction, options = {}) {
   if (interaction.replied || interaction.deferred) {
     logger.debug(`Interaction already responded to, cannot defer reply`);
@@ -104,7 +127,7 @@ export async function safeInteractionDeferReply(interaction, options = {}) {
 
   const sentAt = Date.now();
   try {
-    await interaction.deferReply(options);
+    await deferInTime(interaction, options);
     return true;
   } catch (error) {
     interaction.deliveryError = error;

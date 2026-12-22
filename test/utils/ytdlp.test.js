@@ -187,6 +187,12 @@ describe('ytdlp utilities', () => {
           '-N',
           '8',
         ]);
+        assert.deepStrictEqual(siteArgs('https://youporn.com/watch/16290308/'), [
+          '--proxy',
+          'http://vpn:8888',
+          '-N',
+          '8',
+        ]);
         assert.deepStrictEqual(siteArgs('https://www.redtube.com/1'), [
           '--proxy',
           'http://vpn:8888',

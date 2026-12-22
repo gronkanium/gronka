@@ -167,6 +167,11 @@ export const SOURCE_EXAMPLES = [
     expect: { type: 'video' },
   },
   {
+    site: 'youporn',
+    url: 'https://www.youporn.com/watch/16290308/tinderspecial-trailer1/',
+    expect: { type: 'video' },
+  },
+  {
     site: 'xhamster',
     url: 'https://xhamster.com/videos/femaleagent-shy-beauty-takes-the-bait-1509445',
     expect: { type: 'video' },

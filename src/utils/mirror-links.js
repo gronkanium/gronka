@@ -109,6 +109,12 @@ export const EMBED_FIXER_HOSTS = new Map([
   ['pinterestez.com', 'pinterest.com'],
 ]);
 
+// The sites' own second domains, same paths; yt-dlp's extractors match only the main one.
+const SITE_MIRRORS = new Map([
+  ['spankbang.party', 'spankbang.com'],
+  ['you-porn.com', 'youporn.com'],
+]);
+
 // Same paths as the main site, but some 404 (xhamster.one) or fail TLS (xhday.com) on a live video.
 const XHAMSTER_MIRRORS = new Set(siteHosts('xhamster').filter(host => host !== 'xhamster.com'));
 
@@ -121,6 +127,7 @@ export const mirrorTarget = host => {
   if (short && EMBED_FIXER_HOSTS.get(short[2]) === 'tiktok.com') return `${short[1]}.tiktok.com`;
   return (
     EMBED_FIXER_HOSTS.get(host) ??
+    SITE_MIRRORS.get(host) ??
     (/^[a-z0-9-]+instagram\.com$/.test(host) ? 'instagram.com' : undefined) ??
     (XHAMSTER_MIRRORS.has(host) || /^xhamster\d+\.(com|desi)$/.test(host)
       ? 'xhamster.com'

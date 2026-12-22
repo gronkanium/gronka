@@ -34,6 +34,14 @@ describe('link intake', () => {
         host
       );
     }
+    assert.equal(
+      await prepareLink('https://www.spankbang.party/9kwt0/video/x'),
+      'https://spankbang.com/9kwt0/video/x'
+    );
+    assert.equal(
+      await prepareLink('https://www.you-porn.com/watch/16290308/'),
+      'https://youporn.com/watch/16290308/'
+    );
   });
 
   test('links people were refused for now route', async () => {

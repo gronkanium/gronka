@@ -120,6 +120,7 @@ export const OTHER_SITES = {
   xvideos: 'xvideos',
   xhamster: 'xhamster',
   redtube: 'redtube',
+  youporn: 'youporn',
   rule34video: 'rule34video',
   eporner: 'eporner',
   spankbang: 'spankbang',

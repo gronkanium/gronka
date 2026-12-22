@@ -129,6 +129,13 @@ export const SITES = [
     ytdlp: { geoBlocked: true, args: ['--referer', 'https://www.redtube.com/'] },
   },
   {
+    id: 'youporn',
+    name: 'YouPorn',
+    category: 'adult',
+    hosts: ['youporn.com'],
+    ytdlp: { geoBlocked: true },
+  },
+  {
     id: 'eporner',
     name: 'Eporner',
     category: 'adult',

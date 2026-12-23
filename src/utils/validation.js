@@ -1,9 +1,9 @@
 import path from 'path';
 import net from 'net';
 
-// Scheme-less links need a path or www. so "e.g." and filenames are not taken for hosts.
+// Scheme-less links need a path or www. so "e.g." and filenames are not taken for hosts. The bounds keep it linear.
 const URL_IN_TEXT =
-  /(?:https?:\/\/|www\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/)[^\s<>"{}|\\^`[\]]+/i;
+  /(?:https?:\/\/|www\.|\b[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,8}\.[a-z]{2,}\/)[^\s<>"{}|\\^`[\]]+/i;
 
 export function firstUrlIn(text) {
   const match = text?.match(URL_IN_TEXT);

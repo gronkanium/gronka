@@ -189,6 +189,15 @@ describe('validation utilities', () => {
   });
 
   describe('firstUrlIn', () => {
+    test('hostile text costs time in proportion to its length', () => {
+      for (const unit of ['a-', 'a.', 'a.-', 'a-a-a-a-a.']) {
+        const text = unit.repeat(40_000 / unit.length);
+        const started = Date.now();
+        assert.strictEqual(firstUrlIn(text), null);
+        assert.ok(Date.now() - started < 1000, unit);
+      }
+    });
+
     test('salvages a link out of surrounding text', () => {
       assert.strictEqual(
         firstUrlIn('/download url:https://www.tiktok.com/t/ZTUfKaFpw/'),

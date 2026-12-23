@@ -26,7 +26,7 @@ export const logRef = () => refScope.getStore() ?? null;
 // gronka-web keeps no history: nothing that says who fetched what may reach stdout.
 const REDACTIONS = [
   [/https?:\/\/\S+/gi, '<url>'],
-  [/\bgk_\w+/g, '<key>'],
+  [/\bgk_[\w-]+/g, '<key>'],
   [/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '<ip>'],
   [/\b(?:[0-9a-f]{0,4}:){3,7}[0-9a-f]{0,4}\b/gi, '<ip>'],
   [/\b(?=[\w-]*\d)[\w-]{6,}\b/g, '<id>'],

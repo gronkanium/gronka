@@ -241,7 +241,7 @@ function runGalleryDlJson(url, timeout = 300000) {
       clearTimeout(timeoutId);
       reject(
         withCause(
-          new NetworkError(`gallery discovery failed: ${error.message}`),
+          new NetworkError('could not read this manga'),
           `gallery-dl: could not run: ${error.message}`
         )
       );

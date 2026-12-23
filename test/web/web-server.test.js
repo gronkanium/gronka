@@ -297,6 +297,7 @@ test('mute mode drops the audio track and keeps the video untouched', async () =
     'csv=p=0',
     out.path,
   ])
+  expect(redactForWeb('bad key gk_ab12cd34_abc-DEF-0123')).toBe('bad key <key>');
     .toString()
     .trim();
   expect(streams).toBe('video');

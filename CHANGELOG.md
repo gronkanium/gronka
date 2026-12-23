@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and versions are release dates (`YYYY.MM.DD`, `.N` for a later release the same day).
 
+## [6.4.1](https://github.com/gronkanium/gronka/compare/v6.4.0...v6.4.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* keep library errors out of manga messages and whole api keys out of the logs ([1c592c6](https://github.com/gronkanium/gronka/commit/1c592c619df03b1338a29c811f4d135fc56a89f2))
+* text made of thousands of hyphens no longer stalls link parsing ([567d616](https://github.com/gronkanium/gronka/commit/567d616b1dd036294dad02480010aa0bafd40c37))
+* **content:** forget a content answer after its minute instead of keeping up to 500 ([46e7a91](https://github.com/gronkanium/gronka/commit/46e7a91296cb7ec0a57d95ff29a75cc3be7c6251))
+* **security:** a link that redirects inward can no longer reach other containers' ports ([be4d3ab](https://github.com/gronkanium/gronka/commit/be4d3abb6be5a9b67b9b2358b383d2b14ffc3e3f))
+* **web:** 404 page, docs that match the api, bigger tap targets, one contact address ([7ed43b8](https://github.com/gronkanium/gronka/commit/7ed43b80213f5ae6804c1e5a5e7bce40667241f2))
+* **web:** api keys get their full 50 requests, and a missing key, method or option says so ([ab0ddce](https://github.com/gronkanium/gronka/commit/ab0ddced47a472cb0b565b0abc117566cdace7ec))
+* **web:** cancelling a download really stops it, and errors say whose fault it was ([af53e04](https://github.com/gronkanium/gronka/commit/af53e0441583aec4e6982ecfb6d5743ec4c25989))
+* **web:** delete failure records after 7 days, as the privacy page says ([e601815](https://github.com/gronkanium/gronka/commit/e601815a7d8c60b75d5f44dce206894da8fe7ac0))
+* **web:** files named as programs or pages save as .bin, stuck downloads stop, edge caches keep no copy ([10014ef](https://github.com/gronkanium/gronka/commit/10014ef076196e284516abeacf65b39db9a8bd41))
+* **web:** the api key page keeps its size, never loses a new key, and checks a key before sending it ([cfb2cad](https://github.com/gronkanium/gronka/commit/cfb2cadb6cb44fb445460db2ce3462cc09c8e651))
+
 ## [6.4.0](https://github.com/gronkanium/gronka/compare/v6.3.13...v6.4.0) (2026-12-22)
 
 

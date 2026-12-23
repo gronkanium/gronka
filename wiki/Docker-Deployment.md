@@ -37,7 +37,7 @@ the webui has no login: keep port `3001` on your own network.
 
 ## egress fence
 
-compose starts `app`, `worker` and `cobalt` as root so `contain.sh` can install an nftables rule set (no private ranges, no host, no link-local or metadata addresses), then drops to an unprivileged user with every capability gone. a plain `docker run` of the image starts as that user and skips the fence: use compose, or add `--user root --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID --cap-add SETPCAP` yourself. a private address the bot must reach (a LAN database, say) goes in `EGRESS_ALLOW`.
+compose starts `app`, `worker` and `cobalt` as root so `contain.sh` can install an nftables rule set (no private ranges, no host, no link-local or metadata addresses, and on their own docker networks only the ports of the database, `COBALT_API_URL` and `GEO_PROXY_URL`), then drops to an unprivileged user with every capability gone. a plain `docker run` of the image starts as that user and skips the fence: use compose, or add `--user root --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID --cap-add SETPCAP` yourself. a private address the bot must reach (a LAN database, say) goes in `EGRESS_ALLOW`.
 
 ## health checks
 

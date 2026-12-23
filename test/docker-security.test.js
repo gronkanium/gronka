@@ -59,6 +59,7 @@ describe('compose security', () => {
     );
     const contain = read('scripts/contain.sh');
     expect(contain).toContain('192.168.0.0/16');
+    expect(contain).toContain('ip daddr { $(list $nets) } tcp dport { $ports } accept');
     expect(contain).toMatch(/exec "\$setpriv" .*--bounding-set=-all.*--no-new-privs/);
   });
 

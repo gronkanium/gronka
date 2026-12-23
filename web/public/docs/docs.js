@@ -1,4 +1,5 @@
 document.querySelectorAll('.copy').forEach(button => {
+  let timer;
   button.hidden = false;
   button.addEventListener('click', async () => {
     const code = button.parentElement.querySelector('code').textContent;
@@ -7,9 +8,6 @@ document.querySelectorAll('.copy').forEach(button => {
       await navigator.clipboard.writeText(code);
       status.textContent = 'copied';
       button.textContent = 'copied';
-      window.setTimeout(() => {
-        button.textContent = 'copy';
-      }, 1400);
     } catch {
       const pre = button.parentElement.querySelector('pre');
       const range = document.createRange();
@@ -18,6 +16,12 @@ document.querySelectorAll('.copy').forEach(button => {
       window.getSelection().addRange(range);
       pre.focus();
       status.textContent = 'code selected. copy it with your keyboard.';
+      button.textContent = 'selected';
     }
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      button.textContent = 'copy';
+      status.textContent = '';
+    }, 1400);
   });
 });

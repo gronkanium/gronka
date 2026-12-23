@@ -93,7 +93,8 @@ a {
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  padding: 18px 0;
+  min-height: 64px;
+  padding: 10px 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -113,6 +114,7 @@ a {
 }
 .top .home {
   flex: 1;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -126,6 +128,7 @@ a {
   letter-spacing: 0;
   color: var(--pencil);
   flex: none;
+  padding: 14px 0;
 }
 
 main {
@@ -289,25 +292,26 @@ input:not([type]) {
   max-width: 760px;
   margin: 0 auto;
   display: flex;
-  gap: 8px 22px;
+  gap: 0 22px;
   flex-wrap: wrap;
-  padding: 18px 0 26px;
+  padding: 13px 0 26px;
   font-size: 15px;
 }
 .foot a {
   text-decoration: none;
-  padding: 6px 0;
+  padding: 11px 0;
 }
 .foot a:hover,
 .foot a[aria-current] {
   text-decoration: underline;
 }
 .foot .me {
-  margin-left: auto;
+  margin: 0 -11px 0 auto;
+  padding: 11px;
   color: var(--pencil);
 }
 .foot .me + .me {
-  margin-left: 0;
+  margin-left: -11px;
 }
 .foot .me svg {
   display: block;

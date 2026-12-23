@@ -107,13 +107,17 @@
               <tr>
                 <th scope="row"><code>mode</code></th>
                 <td>
-                  <code>auto</code> (default), <code>audio</code> for an mp3, or
-                  <code>mute</code> for the video without its sound.
+                  <code>auto</code> (default), <code>audio</code> for the sound, or
+                  <code>mute</code> for the video without its sound. the sound is an mp3; a music
+                  track that is already an m4a stays one.
                 </td>
               </tr>
               <tr>
                 <th scope="row"><code>start</code>, <code>end</code></th>
-                <td>trim, in seconds or <code>m:ss</code>. end has to be after start.</td>
+                <td>
+                  trim, in seconds, <code>m:ss</code> or <code>h:mm:ss</code>. end has to be after
+                  start.
+                </td>
               </tr>
               <tr>
                 <th scope="row"><code>split</code></th>
@@ -128,7 +132,7 @@
         <p>
           a playlist link gives its first 10 videos. a soundcloud set, spotify album or playlist, or
           apple music album gives up to 25 tracks in one zip. <code>note</code> says when a list was
-          cut short or a track couldn't be found.
+          cut short or a track couldn't be downloaded.
         </p>
 
         <h3>where the file is</h3>
@@ -147,7 +151,10 @@
             <tbody>
               <tr>
                 <th scope="row"><code>direct</code></th>
-                <td>the file on its source site.</td>
+                <td>
+                  the file on its source site. <code>save</code> is the same file through
+                  <code>dl.gronka.dev</code>, sent as an attachment and good for an hour.
+                </td>
               </tr>
               <tr>
                 <th scope="row"><code>worker</code></th>
@@ -177,8 +184,18 @@
   "merge": true,
   "filename": "clip.mp4",
   "files": [
-    { "url": "https://dl.gronka.dev/f/...", "filename": "clip.video.mp4", "kind": "video", "size": 30123456 },
-    { "url": "https://dl.gronka.dev/f/...", "filename": "clip.audio.m4a", "kind": "audio", "size": 1234567 }
+    {
+      "url": "https://dl.gronka.dev/f/...",
+      "filename": "clip.video.mp4",
+      "kind": "video",
+      "size": 30123456
+    },
+    {
+      "url": "https://dl.gronka.dev/f/...",
+      "filename": "clip.audio.m4a",
+      "kind": "audio",
+      "size": 1234567
+    }
   ]
 }</code></pre>
         </div>
@@ -188,18 +205,23 @@
   "lane": "r2",
   "note": "sent at 720p to fit the 400MB limit.",
   "files": [
-    { "url": "https://cdn.gronka.dev/...", "filename": "video.mp4", "type": "video", "size": 312345678 }
+    {
+      "url": "https://cdn.gronka.dev/...",
+      "filename": "video.mp4",
+      "type": "video",
+      "size": 312345678
+    }
   ]
 }</code></pre>
         </div>
 
         <h3 id="padded-json">long downloads</h3>
         <p>
-          a download that finishes within about 80 seconds answers with its http status: 200, 400
-          when the link or options are the problem, 502 when the source failed. a longer one starts
-          sending spaces to keep the connection open, then the json. parse the whole response as
-          usual and check the body for <code>error</code>, since the status is already 200. closing
-          the connection cancels the download.
+          a download that finishes or fails within about 80 seconds answers with its http status:
+          200, or one from the <a href="#errors">error table</a>. a longer one starts sending spaces
+          to keep the connection open, then the json. parse the whole response as usual and check
+          the body for <code>error</code>, since the status is already 200. closing the connection
+          cancels the download.
         </p>
       </section>
 
@@ -245,12 +267,14 @@
               <tr>
                 <th scope="row"><code>comments</code></th>
                 <td>reddit, x, bluesky, youtube</td>
-                <td>0 to 20 replies to include. default 0.</td>
+                <td>a number from 0 to 20, how many replies to include. default 0.</td>
               </tr>
               <tr>
                 <th scope="row"><code>depth</code></th>
                 <td>reddit</td>
-                <td>0 to 10, how deep the reply tree goes. needs <code>comments</code>.</td>
+                <td>
+                  a number from 0 to 10, how deep the reply tree goes. needs <code>comments</code>.
+                </td>
               </tr>
               <tr>
                 <th scope="row"><code>thread</code></th>
@@ -276,8 +300,8 @@
       <section id="sources" aria-labelledby="sources-title">
         <h2 id="sources-title">sources</h2>
         <p>
-          any http link gets an answer. <code>source</code> in the answer names the reader that took
-          it.
+          a link none of the other readers know is read as a web page. <code>source</code> in the
+          answer names the reader that took it.
         </p>
         <div class="scroll">
           <table>
@@ -413,6 +437,10 @@
             </thead>
             <tbody>
               <tr>
+                <th scope="row"><code>id</code>, <code>url</code></th>
+                <td>the post's id on its site, and its link.</td>
+              </tr>
+              <tr>
                 <th scope="row"><code>author</code></th>
                 <td><code>handle</code>, <code>name</code> and <code>url</code>.</td>
               </tr>
@@ -427,9 +455,9 @@
               <tr>
                 <th scope="row"><code>media</code></th>
                 <td>
-                  each with <code>type</code> (<code>image</code>, <code>video</code> or
-                  <code>audio</code>), <code>url</code>, <code>alt</code>, <code>width</code> and
-                  <code>height</code>.
+                  each with <code>type</code> (<code>image</code>, <code>gif</code>,
+                  <code>video</code> or <code>audio</code>), <code>url</code>, <code>alt</code>,
+                  <code>width</code> and <code>height</code>.
                 </td>
               </tr>
               <tr>
@@ -473,7 +501,13 @@
     "title": "Album name",
     "author": { "handle": null, "name": null, "url": null },
     "media": [
-      { "type": "image", "url": "https://i.scdn.co/image/...", "alt": null, "width": null, "height": null }
+      {
+        "type": "image",
+        "url": "https://i.scdn.co/image/...",
+        "alt": null,
+        "width": null,
+        "height": null
+      }
     ],
     "extra": {
       "kind": "audio",
@@ -499,7 +533,8 @@
         <h2 id="errors-title">errors</h2>
         <p>
           an error answers with <code>{"error": {"code", "message"}}</code>. the
-          <code>message</code> is written to be shown to people as it is.
+          <code>message</code> is written to be shown to people as it is. this table has the common
+          codes; for any other, go by the http status.
         </p>
         <div class="scroll">
           <table>
@@ -513,23 +548,29 @@
             <tbody>
               <tr>
                 <th scope="row"><code>BAD_REQUEST</code></th>
-                <td>400</td>
-                <td>the body or an option is invalid.</td>
+                <td>400, 413</td>
+                <td>the body or an option is invalid. 413 when the body is over 16 kb.</td>
               </tr>
               <tr>
                 <th scope="row"><code>BAD_URL</code></th>
                 <td>400</td>
-                <td>the url is missing, invalid, or not something that can be read.</td>
+                <td>
+                  the url is empty, invalid, over 4096 characters, or not something that can be
+                  read.
+                </td>
               </tr>
               <tr>
-                <th scope="row"><code>UNSUPPORTED_SOURCE</code></th>
+                <th scope="row"><code>UNSUPPORTED_SOURCE</code>, <code>UNLISTED_SITE</code></th>
                 <td>400</td>
-                <td>that site isn't supported for this call.</td>
+                <td>gronka can't take links from that site.</td>
               </tr>
               <tr>
                 <th scope="row"><code>VALIDATION_ERROR</code></th>
                 <td>400</td>
-                <td>the media or the request hit a limit.</td>
+                <td>
+                  the link or its media can't be used: nothing in it to download, only shown to
+                  signed-in accounts, or a source that is turned off.
+                </td>
               </tr>
               <tr>
                 <th scope="row"><code>UNAUTHORIZED</code></th>
@@ -552,9 +593,17 @@
                 <td>no such route.</td>
               </tr>
               <tr>
+                <th scope="row"><code>METHOD_NOT_ALLOWED</code></th>
+                <td>405</td>
+                <td>that route takes another method. the <code>Allow</code> header lists them.</td>
+              </tr>
+              <tr>
                 <th scope="row"><code>TOO_LARGE</code></th>
                 <td>413</td>
-                <td>the file is over the size cap.</td>
+                <td>
+                  the file is over the size cap. <code>start</code> and <code>end</code> can take a
+                  part of a video.
+                </td>
               </tr>
               <tr>
                 <th scope="row"><code>NO_VIDEO</code></th>
@@ -563,8 +612,12 @@
               </tr>
               <tr>
                 <th scope="row"><code>RATE_LIMITED</code></th>
-                <td>429</td>
-                <td>too many requests. retry after <code>error.retryAfter</code> seconds.</td>
+                <td>429, 502</td>
+                <td>
+                  429: too many requests from you. retry after
+                  <code>error.retryAfter</code> seconds. 502: the source is limiting gronka, with no
+                  time given.
+                </td>
               </tr>
               <tr>
                 <th scope="row"><code>INTERNAL</code></th>
@@ -572,9 +625,19 @@
                 <td>something broke on our side.</td>
               </tr>
               <tr>
+                <th scope="row"><code>TIMED_OUT</code></th>
+                <td>502, 500</td>
+                <td>the source stopped answering (502), or a conversion took too long (500).</td>
+              </tr>
+              <tr>
                 <th scope="row"><code>NETWORK_ERROR</code></th>
                 <td>502</td>
                 <td>the source refused or couldn't be reached.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>YTDLP_UNKNOWN</code></th>
+                <td>502</td>
+                <td>the source failed without saying why.</td>
               </tr>
               <tr>
                 <th scope="row"><code>DOWNLOAD_FAILED</code></th>
@@ -586,6 +649,14 @@
                 <td>502</td>
                 <td>the content couldn't be read.</td>
               </tr>
+              <tr>
+                <th scope="row">any other code</th>
+                <td>400, 502, 503</td>
+                <td>
+                  400: this link can't be downloaded or read. 502: the source refused or failed.
+                  503: storage is full, try again in a few minutes.
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -594,8 +665,9 @@
       <section id="limits" aria-labelledby="limits-title">
         <h2 id="limits-title">limits</h2>
         <p>
-          50 downloads or content reads per 10 minutes, per ip, or per key when you send one. key
-          checks are capped at 30 per 10 minutes per ip. a <code>429</code> carries
+          50 downloads or content reads per 10 minutes, per ip, or per key when you send one, and at
+          most 150 keyed requests per 10 minutes from one ip. wrong keys are capped at 30 per 10
+          minutes per ip; after that, every key from that ip waits. a <code>429</code> carries
           <code>error.retryAfter</code> in seconds and the same value in a
           <code>Retry-After</code> header.
         </p>
@@ -609,7 +681,7 @@
         <h2 id="keys-title">keys</h2>
         <p>
           <code>POST /v1/keys</code>, behind a turnstile check, returns a new key once, at most 3
-          per 10 minutes per ip. gronka keeps only a keyed hash of it, so a lost key can't be
+          per 10 minutes per ip. gronka keeps only its id and a keyed hash, so a lost key can't be
           recovered, only replaced. <code>DELETE /v1/keys</code> with the key as its bearer token
           revokes it.
         </p>
@@ -680,6 +752,16 @@
         ><svg viewBox="0 0 16 16" aria-hidden="true">
           <path
             d="M13.545 2.907a13.2 13.2 0 0 0-3.257-1.011.05.05 0 0 0-.052.025c-.141.25-.297.577-.406.833a12.2 12.2 0 0 0-3.658 0 8 8 0 0 0-.412-.833.05.05 0 0 0-.052-.025c-1.125.194-2.22.534-3.257 1.011a.04.04 0 0 0-.021.018C.356 6.024-.213 9.047.066 12.032q.003.022.021.037a13.3 13.3 0 0 0 3.995 2.02.05.05 0 0 0 .056-.019q.463-.63.818-1.329a.05.05 0 0 0-.01-.059l-.018-.011a9 9 0 0 1-1.248-.595.05.05 0 0 1-.02-.066l.015-.019q.127-.095.248-.195a.05.05 0 0 1 .051-.007c2.619 1.196 5.454 1.196 8.041 0a.05.05 0 0 1 .053.007q.121.1.248.195a.05.05 0 0 1-.004.085 8 8 0 0 1-1.249.594.05.05 0 0 0-.03.03.05.05 0 0 0 .003.041c.24.465.515.909.817 1.329a.05.05 0 0 0 .056.019 13.2 13.2 0 0 0 4.001-2.02.05.05 0 0 0 .021-.037c.334-3.451-.559-6.449-2.366-9.106a.03.03 0 0 0-.02-.019m-8.198 7.307c-.789 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.45.73 1.438 1.613 0 .888-.637 1.612-1.438 1.612m5.316 0c-.788 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.451.73 1.438 1.613 0 .888-.631 1.612-1.438 1.612"
+          /></svg
+      ></a>
+      <a
+        class="me"
+        href="https://github.com/gronkanium/gronka"
+        aria-label="gronka github repository"
+        title="github repository"
+        ><svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
           /></svg
       ></a>
       <span class="tm">gronka™ © 2025-2026 gronkanium</span>

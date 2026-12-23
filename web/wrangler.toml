@@ -10,6 +10,7 @@ command = "bun pages.mjs && npx prettier --write --log-level warn public/index.h
 
 [assets]
 directory = "public"
+not_found_handling = "404-page"
 
 [observability]
 enabled = false

@@ -4,7 +4,7 @@ this security policy outlines how we handle security for gronka and how to repor
 
 ## reporting vulnerabilities
 
-if you find a security vulnerability, report it privately through [github's vulnerability reporting](https://github.com/gronkanium/gronka/security/advisories/new) or email **admin@gronka.dev**. please don't open a public issue.
+if you find a security vulnerability, report it privately through [github's vulnerability reporting](https://github.com/gronkanium/gronka/security/advisories/new) or email **support@gronka.dev**. please don't open a public issue.
 
 include this stuff in your report:
 
@@ -126,7 +126,7 @@ we may temporarily suspend service to address security issues if needed.
 
 for security-related questions or concerns:
 
-- **email**: admin@gronka.dev
+- **email**: support@gronka.dev
 - **github**: [https://github.com/gronkanium/gronka](https://github.com/gronkanium/gronka)
 
 use email for security vulnerability reports. don't disclose vulnerabilities publicly until they're resolved.

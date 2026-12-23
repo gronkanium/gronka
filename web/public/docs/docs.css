@@ -21,9 +21,8 @@ html {
 .toc {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 0 18px;
   margin: 28px 0 0;
-  padding: 12px 0;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
   font:
@@ -31,6 +30,7 @@ html {
     monospace;
 }
 .toc a {
+  padding: 11px 0;
   color: var(--pencil);
   text-decoration: none;
 }
@@ -118,6 +118,12 @@ th > a > code {
     sans-serif;
   cursor: pointer;
 }
+/* a 44px tap target around a small button */
+.copy::after {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
 .copy:hover {
   color: var(--ink);
   border-color: var(--pencil);
@@ -181,6 +187,9 @@ tr:has(> :nth-child(3)) > td:nth-child(2) {
   color: var(--pencil);
 }
 .routes a {
+  display: block;
+  padding: 11px 0;
+  margin: -11px 0;
   text-decoration: none;
 }
 .routes a:hover code {
@@ -210,6 +219,9 @@ tr:has(> :nth-child(3)) > td:nth-child(2) {
   }
   .routes tr > td:last-child {
     display: none;
+  }
+  .routes tr > th:not(:last-child) {
+    width: 100%;
   }
   .codebox pre {
     font-size: 13px;

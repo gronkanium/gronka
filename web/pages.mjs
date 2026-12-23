@@ -44,7 +44,7 @@ export const PLATFORMS = [
     slug: 'reddit',
     name: 'reddit',
     title: 'reddit video downloader: videos, galleries, gifs',
-    desc: 'save reddit videos with sound, whole galleries in order, and gifs from comments. free, no ads.',
+    desc: 'save reddit videos with sound, the first 10 images of a gallery, and gifs from comments. free, no ads.',
     placeholder: 'paste a reddit link',
   },
   {

@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createLogger } from './utils/logger.js';
 import { initDatabase } from './utils/database.js';
-import { r2Config } from './utils/config.js';
+import { botConfig, r2Config } from './utils/config.js';
 import { acquireMedia, extractAudio } from './core/acquire-media.js';
 import { fetchContent, formatContent } from './content/index.js';
 import { MAX_COMMENTS } from './content/schema.js';
@@ -12,6 +12,7 @@ import { getDisabledServiceLabel, getServiceForUrl } from './utils/download-serv
 import { parseTimestamp, rateLimitAddress, sanitizeFilename } from './utils/validation.js';
 import { readLink, prepareLink, refusalFor } from './core/intake.js';
 import { recordFailure } from './utils/failures.js';
+import { startRetentionJob } from './utils/retention.js';
 import { detectFileType } from './utils/storage.js';
 import { uploadToR2, listObjectsInR2, deleteExpired, randomKey } from './utils/r2-storage.js';
 import { getStreamInfo, isYouTubeUrl } from './utils/ytdlp.js';
@@ -796,3 +797,4 @@ if (import.meta.main) {
   setInterval(sweep, 5 * 60 * 1000);
   logger.info('gronka-web listening');
 }
+  startRetentionJob({ days: botConfig.retentionDays, intervalMs: botConfig.retentionIntervalMs });

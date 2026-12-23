@@ -5,7 +5,10 @@
 
 const ALLOWED_ORIGIN = 'https://gronka.dev';
 const PASS_HEADERS = ['content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag'];
-const MEDIA_TYPE = /^(video|audio|image)\/[\w.+-]+$/i;
+const MEDIA_TYPE = /^(video|audio|image)\/(?!svg)[\w.+-]+$/i;
+// A source picks its own file name, so anything else (.exe, .html) saves as an inert .bin.
+const MEDIA_NAME =
+  /\.(mp4|m4v|mov|webm|mkv|avi|flv|wmv|3gp|ts|mpe?g|ogv|gif|jpe?g|png|pnj|webp|avif|bmp|heic|mp3|m4a|aac|ogg|oga|opus|wav|flac|weba|mka|wma|bin)$/i;
 const encoder = new TextEncoder();
 
 const fromBase64Url = text =>
@@ -33,7 +36,8 @@ export async function verifyToken(token, key, now = Date.now()) {
   return payload;
 }
 
-function disposition(filename) {
+function disposition(name) {
+  const filename = MEDIA_NAME.test(name) ? name : `${name}.bin`;
   const ascii = filename.replace(/[^\x20-\x7e]|["\\%]/g, '_');
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }

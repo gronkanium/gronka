@@ -29,7 +29,8 @@ services:
     user: root
     cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP]
     mem_limit: 4g
-    pids_limit: 256
+    # threads count: one ffmpeg encode takes about 80
+    pids_limit: 1024
     tmpfs:
       - /tmp:size=256m,mode=1777
     environment:

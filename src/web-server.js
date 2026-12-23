@@ -16,14 +16,20 @@ import { startRetentionJob } from './utils/retention.js';
 import { detectFileType } from './utils/storage.js';
 import { uploadToR2, listObjectsInR2, deleteExpired, randomKey } from './utils/r2-storage.js';
 import { getStreamInfo, isYouTubeUrl } from './utils/ytdlp.js';
-import { AppError, NetworkError, ValidationError } from './utils/errors.js';
+import { AppError, NetworkError, ValidationError, timedOut } from './utils/errors.js';
 import * as keys from './web/keys.js';
 import { ensureWebSchema } from './utils/database/web-keys-pg.js';
 import { FFMPEG_INPUT_GUARD, runFfmpeg } from './utils/video-processor/utils.js';
 import { trimItem } from './utils/video-processor/trim-item.js';
 import { OUTPUT_FORMATS } from './utils/output-formats.js';
-import { fromPath, tempPath, withJobDir, sweepJobDirs } from './utils/media-file.js';
-import { getDirectMediaHeaders } from './utils/file-downloader.js';
+import {
+  fromPath,
+  tempPath,
+  withJobDir,
+  sweepJobDirs,
+  JOB_TIME_LIMIT_MS,
+} from './utils/media-file.js';
+import { DIRECT_MEDIA_EXTENSIONS, getDirectMediaHeaders } from './utils/file-downloader.js';
 import { ENGINES } from './core/sources.js';
 
 const logger = createLogger('web');
@@ -193,7 +199,11 @@ async function publishToR2(file, filename, contentType) {
     throw new AppError('could not download this content.', 'DOWNLOAD_FAILED', 502);
   }
   if (liveBytes + reservedBytes + file.size > R2_LIMIT_BYTES) {
-    throw new ValidationError('storage is full right now, try again in a few minutes.');
+    throw new AppError(
+      'storage is full right now, try again in a few minutes.',
+      'STORAGE_FULL',
+      503
+    );
   }
   reservedBytes += file.size;
   try {
@@ -203,16 +213,27 @@ async function publishToR2(file, filename, contentType) {
   }
 }
 
-async function uploadReserved(file, filename, contentType) {
+const SAVED_AS_IS = new Set([
+  ...DIRECT_MEDIA_EXTENSIONS,
+  ...['zip', 'avif', 'heic', 'flv', 'wmv', '3gp', 'ts', 'ogv'],
+  ...['aac', 'opus', 'oga', 'flac', 'weba', 'mka', 'wma'],
+]);
+
+// A source picks its own file name, so anything else (.exe, .html) saves as an inert .bin.
+export function safeName(filename) {
   const name = sanitizeFilename(filename);
-  const ext = path
-    .extname(name)
-    .toLowerCase()
-    .replace(/[^.a-z0-9]/g, '');
+  const ext = path.extname(name).slice(1).toLowerCase();
+  return SAVED_AS_IS.has(ext) ? name : `${name}.bin`;
+}
+
+async function uploadReserved(file, filename, contentType) {
+  const name = safeName(filename);
+  const ext = path.extname(name).toLowerCase();
   const type = contentType || 'application/octet-stream';
   const url = await uploadToR2(file, randomKey(R2_PREFIX, ext), type, r2Config, {
     ContentDisposition: contentDisposition(name),
-    CacheControl: `public, max-age=${FILE_TTL_MS / 1000}`,
+    // private: a copy at the edge would outlive the file.
+    CacheControl: `private, max-age=${FILE_TTL_MS / 1000}`,
   });
   liveBytes += file.size;
   return { url, filename: name, size: file.size, type: detectFileType(ext, type, file.head) };
@@ -256,8 +277,20 @@ export async function stripAudio(item) {
 
 // Every file a download touches lives in one job dir, gone when the answer is sent; the signal
 // cancels everything it started.
-export const runDownload = (options, signal) =>
-  withJobDir(() => downloadInJob(options), { signal });
+export async function runDownload(options, signal, limitMs = JOB_TIME_LIMIT_MS) {
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(timedOut('web: hit the job time limit')), limitMs);
+  try {
+    return await withJobDir(() => downloadInJob(options), {
+      signal: AbortSignal.any([signal, limit.signal]),
+      deadline: Date.now() + limitMs,
+    });
+  } catch (error) {
+    throw limit.signal.aborted ? limit.signal.reason : error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function downloadInJob({
   url: link,

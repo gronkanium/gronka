@@ -59,6 +59,25 @@ test('streams the source with our headers, forcing non-media types to octet-stre
   expect(await res.text()).toBe('<html>');
 });
 
+test('a source cannot hand out a program or an svg page under our name', async () => {
+  globalThis.fetch = async () =>
+    new Response('<svg/>', { headers: { 'content-type': 'image/svg+xml' } });
+  const served = async n => (await get(`/f/${sign(payload({ n }))}`)).headers;
+  expect((await served('a.svg')).get('content-type')).toBe('application/octet-stream');
+  const names = ['Invoice.exe', 'clip.mp4.exe', 'page.html', 'setup', 'clip.MP4', 'song.m4a'];
+  const saved = await Promise.all(
+    names.map(async n => (await served(n)).get('content-disposition').split("''")[1])
+  );
+  expect(saved).toEqual([
+    'Invoice.exe.bin',
+    'clip.mp4.exe.bin',
+    'page.html.bin',
+    'setup.bin',
+    'clip.MP4',
+    'song.m4a',
+  ]);
+});
+
 test('the page may read files, and a viewer tab may play them but run nothing', async () => {
   globalThis.fetch = async () => new Response('x', { headers: { 'content-type': 'video/mp4' } });
   const res = await get(`/f/${sign(payload())}`);

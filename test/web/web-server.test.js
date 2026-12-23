@@ -8,6 +8,8 @@ import {
   saveLink,
   signStreamToken,
   directStreamInfo,
+  runDownload,
+  safeName,
   stripAudio,
 } from '../../src/web-server.js';
 import { trimItem } from '../../src/utils/video-processor/trim-item.js';
@@ -274,6 +276,26 @@ test('mute mode drops the audio track and keeps the video untouched', async () =
     'error',
     '-f',
     'lavfi',
+test('a source cannot name a program or a page on our cdn', () => {
+  expect(['Invoice.exe', 'clip.mp4.html', 'setup', 'a.SVG'].map(safeName)).toEqual([
+    'Invoice.exe.bin',
+    'clip.mp4.html.bin',
+    'setup.bin',
+    'a.SVG.bin',
+  ]);
+  for (const name of ['clip.MP4', 'song.m4a', 'album.zip', 'pic.avif', 'a.webp', 'b.opus'])
+    expect(safeName(name)).toBe(name);
+});
+
+test('a download that never ends is stopped at the job limit and says so', async () => {
+  const never = new AbortController().signal;
+  const error = await runDownload({ url: 'https://x.com/a/status/1' }, never, 1).catch(e => e);
+  expect([error.code, error.message]).toEqual([
+    'TIMED_OUT',
+    'the download took too long, try again in a bit.',
+  ]);
+});
+
     '-i',
     'testsrc=size=64x64:duration=1',
     '-f',

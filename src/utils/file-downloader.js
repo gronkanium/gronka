@@ -27,7 +27,7 @@ import { hostOf, isBilibiliCdnHost, BILIBILI_REFERER, hostUnder } from './url-ho
 const logger = createLogger('file-downloader');
 
 // Extension only picks the route; isMediaResponse re-checks what actually came back.
-const DIRECT_MEDIA_EXTENSIONS = new Set([
+export const DIRECT_MEDIA_EXTENSIONS = new Set([
   'mp4',
   'webm',
   'mov',

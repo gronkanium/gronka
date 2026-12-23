@@ -146,7 +146,7 @@ function prepare(action) {
 export const warmTurnstile = (action = 'download') => void prepare(action);
 export const turnstileReady = action => Boolean(widgets.get(action)?.token);
 
-export function turnstileToken(action) {
+export function turnstileToken(action, signal) {
   const w = prepare(action);
   if (w.token) {
     const token = w.token;
@@ -157,19 +157,35 @@ export function turnstileToken(action) {
   return new Promise((resolve, reject) => {
     const waiter = { resolve, reject };
     w.waiters.push(waiter);
-    setTimeout(() => {
+    const drop = error => {
       const i = w.waiters.indexOf(waiter);
       if (i < 0) return;
       w.waiters.splice(i, 1);
-      reject(
-        new ApiError(
-          'VERIFY_SLOW',
-          "cloudflare's check is taking too long. try another network or turn off strict extensions.",
-          0
-        )
-      );
-    }, 60000);
+      reject(error);
+    };
+    signal?.addEventListener('abort', () => drop(signal.reason));
+    setTimeout(
+      drop,
+      60000,
+      new ApiError(
+        'VERIFY_SLOW',
+        "cloudflare's check is taking too long. try another network or turn off strict extensions.",
+        0
+      )
+    );
   });
+}
+
+export async function copyTo(button, text) {
+  const label = button.lastChild;
+  button.dataset.label ??= label.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    label.textContent = 'copied';
+  } catch {
+    label.textContent = "couldn't copy";
+  }
+  setTimeout(() => (label.textContent = button.dataset.label), 1600);
 }
 
 export function save(blob, filename) {

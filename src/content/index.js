@@ -131,10 +131,11 @@ export async function fetchContent(url, options = {}) {
     options.transcript ?? false,
   ]);
   const hit = recent.get(key);
-  if (hit && hit.expires > Date.now()) return hit.value;
+  if (hit) return hit;
   const value = await source.fetch(url, options);
   if (recent.size >= CACHE_ENTRIES) recent.delete(recent.keys().next().value);
-  recent.set(key, { value, expires: Date.now() + CACHE_MS });
+  recent.set(key, value);
+  setTimeout(() => recent.delete(key), CACHE_MS).unref();
   return value;
 }
 

@@ -69,6 +69,24 @@ describe('parseDownloadRequest', () => {
       codeOf(() => parseDownloadRequest({ url: 'https://x.com/', start: '20', end: '10' }))
     ).toBe('BAD_REQUEST');
   });
+
+  test('a trim is text or a number, nothing that only turns into one', () => {
+    expect(parseDownloadRequest({ url: 'https://x.com/', start: 5, end: 7.5 })).toMatchObject({
+      startTime: 5,
+      duration: 2.5,
+    });
+    for (const start of [[5], ['5'], {}, true, -5, '-5', 'NaN', 1e21]) {
+      expect([start, codeOf(() => parseDownloadRequest({ url: 'https://x.com/', start }))]).toEqual(
+        [start, 'BAD_REQUEST']
+      );
+    }
+  });
+
+  test('a link past the length cap is refused, never cut short and fetched', () => {
+    const link = length => 'https://x.com/'.padEnd(length, 'a');
+    expect(parseDownloadRequest({ url: link(4096) }).url).toBe(link(4096));
+    expect(codeOf(() => parseDownloadRequest({ url: link(4097) }))).toBe('BAD_URL');
+  });
 });
 
 describe('handler', () => {
@@ -92,6 +110,46 @@ describe('handler', () => {
     );
     expect(foreign.headers.get('access-control-allow-origin')).toBeNull();
     expect((await handle(new Request('http://web/nope'))).status).toBe(404);
+  });
+
+  test('HEAD answers wherever GET does', async () => {
+    const handle = createHandler();
+    for (const path of ['/', '/v1', '/v1/', '/health', '/v1/health']) {
+      const res = await handle(new Request(`http://web${path}`, { method: 'HEAD' }));
+      expect([path, res.status]).toEqual([path, 200]);
+    }
+  });
+
+  test('a wrong method on a real route is a 405 that names the right ones', async () => {
+    const handle = createHandler();
+    for (const [method, path, allow, use] of [
+      ['GET', '/v1/download', 'POST, OPTIONS', 'POST'],
+      ['HEAD', '/v1/content', 'POST, OPTIONS', 'POST'],
+      ['PUT', '/v1/keys', 'POST, DELETE, OPTIONS', 'POST or DELETE'],
+      ['POST', '/v1/health', 'GET, HEAD, OPTIONS', 'GET'],
+    ]) {
+      const res = await handle(new Request(`http://web${path}`, { method }));
+      expect([path, res.status, res.headers.get('allow')]).toEqual([path, 405, allow]);
+      expect((await readJson(res)).error).toEqual({
+        code: 'METHOD_NOT_ALLOWED',
+        message: `use ${use} here. the api is described at https://gronka.dev/docs/`,
+      });
+    }
+  });
+
+  test('a body past the cap is a json 413 even when it arrives with no length', async () => {
+    const handle = createHandler({ verify: ok, download: async () => result });
+    const big = JSON.stringify({ ...body, pad: 'x'.repeat(16 * 1024) });
+    const req = new Request('http://web/v1/download', {
+      method: 'POST',
+      headers: { origin: 'https://gronka.dev' },
+      body: new Response(big).body,
+    });
+    expect(req.headers.get('content-length')).toBeNull();
+    const res = await handle(req);
+    expect(res.status).toBe(413);
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://gronka.dev');
+    expect((await readJson(res)).error.message).toBe('request too large.');
   });
 
   test('bad json and failed verification never reach the downloader', async () => {
@@ -218,7 +276,28 @@ describe('handler', () => {
   });
 });
 
+test('a source cannot name a program or a page on our cdn', () => {
+  expect(['Invoice.exe', 'clip.mp4.html', 'setup', 'a.SVG'].map(safeName)).toEqual([
+    'Invoice.exe.bin',
+    'clip.mp4.html.bin',
+    'setup.bin',
+    'a.SVG.bin',
+  ]);
+  for (const name of ['clip.MP4', 'song.m4a', 'album.zip', 'pic.avif', 'a.webp', 'b.opus'])
+    expect(safeName(name)).toBe(name);
+});
+
+test('a download that never ends is stopped at the job limit and says so', async () => {
+  const never = new AbortController().signal;
+  const error = await runDownload({ url: 'https://x.com/a/status/1' }, never, 1).catch(e => e);
+  expect([error.code, error.message]).toEqual([
+    'TIMED_OUT',
+    'the download took too long, try again in a bit.',
+  ]);
+});
+
 test('redaction strips links, addresses and keys', () => {
+  expect(redactForWeb('bad key gk_ab12cd34_abc-DEF-0123')).toBe('bad key <key>');
   const line = redactForWeb(
     'fetched https://cdn.example/v.mp4?sig=1 for 203.0.113.9 and 2001:db8::1 key gk_abc_def'
   );
@@ -276,26 +355,6 @@ test('mute mode drops the audio track and keeps the video untouched', async () =
     'error',
     '-f',
     'lavfi',
-test('a source cannot name a program or a page on our cdn', () => {
-  expect(['Invoice.exe', 'clip.mp4.html', 'setup', 'a.SVG'].map(safeName)).toEqual([
-    'Invoice.exe.bin',
-    'clip.mp4.html.bin',
-    'setup.bin',
-    'a.SVG.bin',
-  ]);
-  for (const name of ['clip.MP4', 'song.m4a', 'album.zip', 'pic.avif', 'a.webp', 'b.opus'])
-    expect(safeName(name)).toBe(name);
-});
-
-test('a download that never ends is stopped at the job limit and says so', async () => {
-  const never = new AbortController().signal;
-  const error = await runDownload({ url: 'https://x.com/a/status/1' }, never, 1).catch(e => e);
-  expect([error.code, error.message]).toEqual([
-    'TIMED_OUT',
-    'the download took too long, try again in a bit.',
-  ]);
-});
-
     '-i',
     'testsrc=size=64x64:duration=1',
     '-f',
@@ -319,7 +378,6 @@ test('a download that never ends is stopped at the job limit and says so', async
     'csv=p=0',
     out.path,
   ])
-  expect(redactForWeb('bad key gk_ab12cd34_abc-DEF-0123')).toBe('bad key <key>');
     .toString()
     .trim();
   expect(streams).toBe('video');
@@ -451,6 +509,12 @@ describe('content', () => {
     expect(
       codeOf(() => parseContentRequest({ url: 'https://x.com/a/status/1', comments: 21 }))
     ).toBe('BAD_REQUEST');
+    for (const depth of ['', '3', true, [5], {}, 1.5]) {
+      expect([
+        depth,
+        codeOf(() => parseContentRequest({ url: 'https://x.com/a/status/1', depth })),
+      ]).toEqual([depth, 'BAD_REQUEST']);
+    }
     expect(
       codeOf(() => parseContentRequest({ url: 'https://x.com/a/status/1', thread: 'yes' }))
     ).toBe('BAD_REQUEST');

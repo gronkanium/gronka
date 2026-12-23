@@ -27,7 +27,7 @@
     "/v1": {
       "get": {
         "summary": "describe the api",
-        "description": "also served at /.",
+        "description": "also served at /. HEAD works too.",
         "responses": {
           "200": {
             "description": "links to the docs, the spec and the endpoints",
@@ -54,7 +54,7 @@
     "/v1/health": {
       "get": {
         "summary": "check the service",
-        "description": "also served at /health.",
+        "description": "also served at /health. HEAD works too.",
         "responses": {
           "200": {
             "description": "service is up",
@@ -73,7 +73,7 @@
       "post": {
         "tags": ["download"],
         "summary": "download from a link",
-        "description": "limits: 50 requests per 10 minutes per ip, or per key for api keys, shared with /v1/content. keyed requests are also limited to 30 key checks per 10 minutes per ip.",
+        "description": "limits: 50 requests per 10 minutes per ip, or per key for api keys, shared with /v1/content. keyed requests also stop at 150 per 10 minutes per ip. after 30 wrong keys in 10 minutes from one ip, every keyed request from it gets a 429 until those 10 minutes are over.",
         "security": [
           {
             "apiKey": []
@@ -159,7 +159,7 @@
                     "value": {
                       "error": {
                         "code": "VALIDATION_ERROR",
-                        "message": "video duration exceeds the maximum allowed (60 minutes)."
+                        "message": "downloads from tiktok are turned off."
                       }
                     }
                   }
@@ -192,6 +192,9 @@
             "$ref": "#/components/responses/Error"
           },
           "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -230,7 +233,13 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
           "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -258,6 +267,9 @@
             "$ref": "#/components/responses/Error"
           },
           "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -549,20 +561,21 @@
         "properties": {
           "url": {
             "type": "string",
+            "maxLength": 4096,
             "description": "link or text containing a link. short links and mirror domains are resolved first"
           },
           "mode": {
             "type": "string",
             "enum": ["auto", "audio", "mute"],
             "default": "auto",
-            "description": "auto: the file as posted. audio: an mp3. mute: the video without its sound."
+            "description": "auto: the file as posted. audio: an mp3, or an m4a when the source already is one. mute: the video without its sound."
           },
           "start": {
-            "type": "string",
+            "type": ["string", "number"],
             "description": "trim start in seconds, m:ss, or h:mm:ss"
           },
           "end": {
-            "type": "string",
+            "type": ["string", "number"],
             "description": "trim end in seconds, m:ss, or h:mm:ss. must be after start"
           },
           "split": {
@@ -647,6 +660,7 @@
                   "CONTENT_GONE",
                   "DOWNLOAD_FAILED",
                   "INTERNAL",
+                  "METHOD_NOT_ALLOWED",
                   "NETWORK_ERROR",
                   "NOT_FOUND",
                   "NO_SESSION",
@@ -678,6 +692,7 @@
         "properties": {
           "url": {
             "type": "string",
+            "maxLength": 4096,
             "description": "link or text containing a link. short links (t.co, vm.tiktok.com, spotify.link, on.soundcloud.com and others) and mirror domains (fxtwitter.com, vxtwitter.com, kkinstagram.com and others) are resolved first"
           },
           "format": {

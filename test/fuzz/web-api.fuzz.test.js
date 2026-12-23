@@ -8,7 +8,7 @@ process.env.WEB_PEPPER ??= 'test-pepper-test-pepper-test-pepper-0123';
 
 const CANARY = 'canary-/home/bun/.secret-7f3a';
 const INTERNALS = /canary-|\/home\/|\/app\/|node_modules|at .*\.js:\d+|postgres|ECONNREFUSED/i;
-const STATUSES = new Set([200, 201, 204, 400, 401, 403, 404, 413, 429, 499, 502]);
+const STATUSES = new Set([200, 201, 204, 400, 401, 403, 404, 405, 413, 429, 499, 502]);
 
 function failure(r) {
   return r.pick([

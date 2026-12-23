@@ -45,6 +45,7 @@ const R2_LIMIT_BYTES = Number(env('WEB_R2_LIMIT_GB', 5)) * 1024 ** 3;
 export const FILE_TTL_MS = 60 * 60 * 1000;
 const R2_PREFIX = 'web/';
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_LINK_CHARS = 4096;
 const HEARTBEAT_MS = 15_000;
 const MAX_WINDOWS = 10_000;
 const DOCS_URL = 'https://gronka.dev/docs/';
@@ -363,7 +364,7 @@ function parseSeconds(value, field) {
   if (value === undefined || value === null || value === '') {
     return null;
   }
-  const parsed = parseTimestamp(String(value));
+  const parsed = parseTimestamp(typeof value === 'number' ? String(value) : value);
   if (!parsed.valid) {
     throw new AppError(`${field}: ${parsed.error}`, 'BAD_REQUEST', 400);
   }
@@ -371,7 +372,10 @@ function parseSeconds(value, field) {
 }
 
 function bodyLink(text) {
-  const read = readLink(text.slice(0, 4096), 'send a url.');
+  if (text.length > MAX_LINK_CHARS) {
+    throw new AppError(`url can be at most ${MAX_LINK_CHARS} characters.`, 'BAD_URL', 400);
+  }
+  const read = readLink(text, 'send a url.');
   if (read.refusal) throw new AppError(read.refusal.message, 'BAD_URL', 400);
   return read.url;
 }
@@ -409,11 +413,10 @@ function parseCount(value, field, max) {
   if (value === undefined || value === null) {
     return undefined;
   }
-  const count = Number(value);
-  if (!Number.isInteger(count) || count < 0 || count > max) {
+  if (!Number.isInteger(value) || value < 0 || value > max) {
     throw new AppError(`${field} must be a whole number from 0 to ${max}.`, 'BAD_REQUEST', 400);
   }
-  return count;
+  return value;
 }
 
 export function parseContentRequest(body) {
@@ -543,13 +546,11 @@ function json(data, status, headers) {
 }
 
 function apiError(error, headers) {
-  const { code, message, retryAfter } = error;
-  if (!retryAfter) {
-    return json({ error: { code, message } }, error.statusCode, headers);
-  }
+  const { code, message, retryAfter, allow } = error;
   return json({ error: { code, message, retryAfter } }, error.statusCode, {
     ...headers,
-    'Retry-After': String(retryAfter),
+    ...(retryAfter && { 'Retry-After': String(retryAfter) }),
+    ...(allow && { Allow: allow }),
   });
 }
 
@@ -558,11 +559,10 @@ function retryLater(message, code, status, seconds) {
 }
 
 async function readJson(req) {
-  const length = Number(req.headers.get('content-length') ?? 0);
-  if (length > MAX_BODY_BYTES) {
-    throw new AppError('request too large.', 'BAD_REQUEST', 413);
-  }
+  const tooLarge = () => new AppError('request too large.', 'BAD_REQUEST', 413);
+  if (Number(req.headers.get('content-length')) > MAX_BODY_BYTES) throw tooLarge();
   const text = await req.text();
+  if (Buffer.byteLength(text) > MAX_BODY_BYTES) throw tooLarge();
   if (!text) return {};
   let body;
   try {
@@ -582,6 +582,7 @@ export function createHandler({
   content = fetchContent,
   ipLimit = IP_LIMIT,
   signupLimit = 3,
+  keyedIpLimit = ipLimit * signupLimit,
   authLimit = 30,
   answerWithinMs = ANSWER_WITHIN_MS,
 } = {}) {
@@ -603,28 +604,33 @@ export function createHandler({
     return crypto.createHmac('sha256', dayKey).update(rateLimitAddress(ip)).digest('base64url');
   };
 
-  const overLimit = (key, limit) => {
+  const count = key => {
     const now = Date.now();
     const entry = windows.get(key);
-    if (!entry || entry.resetAt <= now) {
-      // Every window is re-inserted when it starts, so the Map is ordered by expiry: prune from the front.
-      for (const [old, value] of windows) {
-        if (value.resetAt > now && windows.size < MAX_WINDOWS) break;
-        windows.delete(old);
-      }
-      windows.delete(key);
-      windows.set(key, { count: 1, resetAt: now + IP_WINDOW_MS });
-      return 0;
+    if (entry?.resetAt > now) {
+      entry.count += 1;
+      return;
     }
-    entry.count += 1;
-    return entry.count > limit ? Math.ceil((entry.resetAt - now) / 1000) : 0;
+    // Every window is re-inserted when it starts, so the Map is ordered by expiry: prune from the front.
+    for (const [old, value] of windows) {
+      if (value.resetAt > now && windows.size < MAX_WINDOWS) break;
+      windows.delete(old);
+    }
+    windows.delete(key);
+    windows.set(key, { count: 1, resetAt: now + IP_WINDOW_MS });
   };
 
-  const limit = (key, max, message = 'too many requests, try again in a few minutes.') => {
-    const wait = overLimit(key, max);
-    if (wait) {
+  const refuseOver = (key, max, message = 'too many requests, try again in a few minutes.') => {
+    const entry = windows.get(key);
+    const wait = Math.ceil((entry?.resetAt - Date.now()) / 1000);
+    if (wait > 0 && entry.count >= max) {
       throw retryLater(message, 'RATE_LIMITED', 429, wait);
     }
+  };
+
+  const limit = (key, max, message) => {
+    refuseOver(key, max, message);
+    count(key);
   };
 
   // Rate limit first, so a flood never reaches Turnstile's siteverify.
@@ -649,28 +655,31 @@ export function createHandler({
     return headers;
   };
 
-  async function requireKey(auth) {
-    const id = await keys.verifyApiKey(String(auth ?? '').replace(/^Bearer\s+/i, ''));
+  // Only wrong keys count, or a script would hit the guess limit before its own quota.
+  async function requireKey(req, server) {
+    const key = (req.headers.get('authorization') ?? '').replace(/^Bearer\b\s*/i, '');
+    if (!key || /\s/.test(key)) {
+      throw new AppError('send your api key as a bearer token.', 'UNAUTHORIZED', 401);
+    }
+    const guesses = `auth:${ipKey(req, server)}`;
+    refuseOver(guesses, authLimit);
+    const id = await keys.verifyApiKey(key);
     if (!id) {
+      count(guesses);
       throw new AppError('that api key is not valid.', 'UNAUTHORIZED', 401);
     }
     return id;
   }
 
-  // An api key names the account, otherwise the ip is the caller and Turnstile proves a person.
+  // The page always sends a turnstile token, so a call with neither is a script missing its key.
   // Downloads and content reads share one quota per caller.
   async function requireCaller(req, server, body, action, message) {
-    let caller;
-    const auth = req.headers.get('authorization');
-    if (auth) {
-      // Guessing keys is limited per address before any lookup.
-      limit(`auth:${ipKey(req, server)}`, authLimit);
-      caller = `key:${await requireKey(auth)}`;
-    } else {
-      caller = `ip:${ipKey(req, server)}`;
-    }
+    const keyed = req.headers.has('authorization') || body.turnstile === undefined;
+    const caller = keyed ? `key:${await requireKey(req, server)}` : `ip:${ipKey(req, server)}`;
     limit(caller, ipLimit, message);
-    if (!auth && !(await verify(body.turnstile, action))) {
+    // Keys are free and never expire, so one address could stack them past any per-key quota.
+    if (keyed) limit(`keyed:${ipKey(req, server)}`, keyedIpLimit, message);
+    if (!keyed && !(await verify(body.turnstile, action))) {
       throw new AppError('verification failed, reload the page.', 'VERIFICATION_FAILED', 403);
     }
   }
@@ -746,35 +755,49 @@ export function createHandler({
     );
   }
 
-  async function route(req, server, headers) {
-    const { pathname } = new URL(req.url);
-    const { method } = req;
+  async function createKey(req, server, headers) {
+    await requireHuman(req, server, await readJson(req), 'key', signupLimit);
+    return json(await keys.createApiKey(), 201, headers);
+  }
 
-    if (method === 'GET' && ['/', '/v1', '/v1/'].includes(pathname)) {
-      return new Response(JSON.stringify(API_INDEX, null, 2), {
+  async function revokeKey(req, server, headers) {
+    await keys.revokeApiKey(await requireKey(req, server));
+    return json({ ok: true }, 200, headers);
+  }
+
+  const index = {
+    GET: (_req, _server, headers) =>
+      new Response(JSON.stringify(API_INDEX, null, 2), {
         status: 200,
         headers: { ...headers, 'Content-Type': 'application/json' },
+      }),
+  };
+  const health = { GET: (_req, _server, headers) => json({ ok: true }, 200, headers) };
+  const ROUTES = {
+    '/': index,
+    '/v1': index,
+    '/v1/': index,
+    '/health': health,
+    '/v1/health': health,
+    '/v1/download': { POST: handleDownload },
+    '/v1/content': { POST: handleContent },
+    '/v1/keys': { POST: createKey, DELETE: revokeKey },
+  };
+
+  function route(req, server, headers) {
+    const methods = ROUTES[new URL(req.url).pathname];
+    if (!methods) {
+      throw new AppError(`no such route. the api is described at ${DOCS_URL}`, 'NOT_FOUND', 404);
+    }
+    const handle = methods[req.method === 'HEAD' ? 'GET' : req.method];
+    if (!handle) {
+      const names = Object.keys(methods);
+      const message = `use ${names.join(' or ')} here. the api is described at ${DOCS_URL}`;
+      throw Object.assign(new AppError(message, 'METHOD_NOT_ALLOWED', 405), {
+        allow: [...names, ...(methods.GET ? ['HEAD'] : []), 'OPTIONS'].join(', '),
       });
     }
-    if (method === 'GET' && (pathname === '/v1/health' || pathname === '/health')) {
-      return json({ ok: true }, 200, headers);
-    }
-    if (method === 'POST' && pathname === '/v1/download') {
-      return handleDownload(req, server, headers);
-    }
-    if (method === 'POST' && pathname === '/v1/content') {
-      return handleContent(req, server, headers);
-    }
-    if (method === 'POST' && pathname === '/v1/keys') {
-      await requireHuman(req, server, await readJson(req), 'key', signupLimit);
-      return json(await keys.createApiKey(), 201, headers);
-    }
-    if (method === 'DELETE' && pathname === '/v1/keys') {
-      limit(`auth:${ipKey(req, server)}`, authLimit);
-      await keys.revokeApiKey(await requireKey(req.headers.get('authorization')));
-      return json({ ok: true }, 200, headers);
-    }
-    throw new AppError(`no such route. the api is described at ${DOCS_URL}`, 'NOT_FOUND', 404);
+    return handle(req, server, headers);
   }
 
   async function fetchHandler(req, server) {
@@ -808,10 +831,12 @@ if (import.meta.main) {
   );
   await initDatabase();
   await ensureWebSchema();
+  startRetentionJob({ days: botConfig.retentionDays, intervalMs: botConfig.retentionIntervalMs });
   const handler = createHandler();
   Bun.serve({
     port: Number(env('WEB_PORT', 3000)),
-    maxRequestBodySize: MAX_BODY_BYTES,
+    // Bun's own 413 is bare, so readJson refuses first, with cors and json.
+    maxRequestBodySize: 64 * MAX_BODY_BYTES,
     idleTimeout: 60,
     fetch: handler,
   });
@@ -830,4 +855,3 @@ if (import.meta.main) {
   setInterval(sweep, 5 * 60 * 1000);
   logger.info('gronka-web listening');
 }
-  startRetentionJob({ days: botConfig.retentionDays, intervalMs: botConfig.retentionIntervalMs });

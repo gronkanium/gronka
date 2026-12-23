@@ -8,6 +8,7 @@ import {
   warmTurnstile,
   icon,
   save,
+  copyTo,
   mb,
   ApiError,
 } from '/common.js';
@@ -26,6 +27,8 @@ const SITES = [
   ['instagr.am', 'instagram'],
   ['x.com', 'x'],
   ['twitter', 'x'],
+  ['fixupx', 'x'],
+  ['fixvx', 'x'],
   ['youtu', 'youtube'],
   ['reddit', 'reddit'],
   ['redd.it', 'reddit'],
@@ -58,11 +61,9 @@ const SITES = [
 ];
 
 export function firstUrl(text) {
-  const found =
-    String(text).match(/https?:\/\/[^\s<>"']+/i)?.[0] ??
-    String(text)
-      .trim()
-      .match(/^[\w-]+(\.[\w-]+)+\/\S*$/)?.[0];
+  const found = String(text).match(
+    /(?:https?:\/\/|www\.|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\/)[^\s<>"']+/i
+  )?.[0];
   if (!found) return null;
   try {
     const url = new URL(/^https?:/i.test(found) ? found : `https://${found}`);
@@ -74,7 +75,9 @@ export function firstUrl(text) {
 
 export function siteOf(url) {
   const host = new URL(url).hostname.replace(/^(www|m|vm|vt)\./, '');
-  return SITES.find(([key]) => host.includes(key))?.[1] ?? host;
+  // a key with a dot is a whole domain, or dropbox.com would count as x.com
+  const owns = key => (key.includes('.') ? `.${host}`.endsWith(`.${key}`) : host.includes(key));
+  return SITES.find(([key]) => owns(key))?.[1] ?? host;
 }
 
 const pose = name => {
@@ -210,6 +213,15 @@ function idle() {
   setState('idle', restPose());
   draw('');
 }
+function cancel() {
+  idle();
+  $('#go').focus();
+}
+function another() {
+  input.value = $('#start').value = $('#end').value = '';
+  idle();
+  input.focus();
+}
 
 const STAGES = [
   [0, 'looking at the link'],
@@ -222,16 +234,18 @@ function working(site) {
   setState('working', 'filing-1');
   play('fetching');
   let longWait = false;
-  draw(`<h2><span class="spin" aria-hidden="true"></span>on it.</h2><p class="meta" id="stage"></p>
+  draw(`<h2><span class="spin" aria-hidden="true"></span>on it.</h2>
+    <p class="meta"><span id="stage"></span> <span id="secs" aria-live="off"></span></p>
     <div class="acts"><button type="button" class="linkish" id="cancel">cancel</button></div>`);
-  $('#cancel').onclick = idle;
+  $('#cancel').onclick = cancel;
   const began = Date.now();
   const tick = () => {
     const t = (Date.now() - began) / 1000;
     const text = STAGES.filter(([at]) => t >= at)
       .pop()[1]
       .replace('{site}', site);
-    $('#stage').textContent = `${text}. ${Math.floor(t)} s`;
+    if ($('#stage').textContent !== `${text}.`) $('#stage').textContent = `${text}.`;
+    $('#secs').textContent = `${Math.floor(t)} s`;
     if (t >= 45 && !longWait) {
       longWait = true;
       play('still');
@@ -243,77 +257,80 @@ function working(site) {
 
 const COPY = {
   BAD_URL: ['that link looks off.', 'think'],
-  BAD_REQUEST: ["that didn't work. try a different link.", 'think'],
-  VALIDATION_ERROR: ["can't do that one.", 'failed'],
+  BAD_REQUEST: ["that trim doesn't work.", 'think'],
   CONTENT_GONE: ["it's gone.", 'failed'],
-  DOWNLOAD_FAILED: ["couldn't get it.", 'failed'],
-  NETWORK_ERROR: ["the site didn't answer.", 'shrug'],
+  TOO_LARGE: ["it's too big.", 'failed'],
+  TIMED_OUT: ["the site didn't answer.", 'shrug'],
   VERIFICATION_FAILED: ["cloudflare couldn't check this browser.", 'think'],
   VERIFY_BLOCKED: ["the check didn't load.", 'think'],
   VERIFY_SLOW: ['the check is stuck.', 'think'],
-  RATE_LIMITED: ['slow down a little.', 'slow'],
   OFFLINE: ['gronka is asleep.', 'asleep'],
-  MERGE_FAILED: ["couldn't join the video and audio.", 'failed'],
-  INTERNAL: ['something broke on our side.', 'failed'],
 };
+const FINAL = [
+  'CONTENT_GONE',
+  'GEO_BLOCKED',
+  'AGE_RESTRICTED',
+  'FILE_NOT_FOUND',
+  'FILE_FORBIDDEN',
+  'TOO_LARGE',
+];
 
 function showError(error) {
   stopTimer();
   job = null;
-  if (error.code === 'RATE_LIMITED') return countdown(error);
-  const [title, penguin] = COPY[error.code] ?? COPY.INTERNAL;
+  const { code, status } = error;
+  // the same code with another status means the site is limiting gronka
+  if (code === 'RATE_LIMITED' && status === 429) return countdown(error);
+  const refused = status >= 400 && status < 500;
+  // a download slower than 80 s has already answered 200 by the time it fails
+  const upstream = status === 502 || status === 200;
+  const [title, penguin] = COPY[code] ?? [
+    refused ? "can't do that one." : upstream ? "couldn't get it." : 'something broke on our side.',
+    'failed',
+  ];
   setState('error', penguin);
   if (penguin === 'failed') play('nope');
-  const again = [
-    'OFFLINE',
-    'NETWORK_ERROR',
-    'VERIFICATION_FAILED',
-    'VERIFY_SLOW',
-    'INTERNAL',
-    'DOWNLOAD_FAILED',
-  ].includes(error.code);
+  const again = code === 'VERIFICATION_FAILED' || !(refused || FINAL.includes(code));
+  const trim = code === 'BAD_REQUEST' || code === 'TOO_LARGE';
   const message = error instanceof ApiError ? error.message : 'something broke here. try again.';
   draw(`<h2>${esc(title)}</h2><p class="say">${esc(message)}</p>
     <div class="acts">${again ? `<button type="button" class="btn" id="again">try again</button>` : ''}
+    ${trim ? `<button type="button" class="btn" id="retrim">set trim times</button>` : ''}
     <button type="button" class="btn line" id="other">another link</button></div>`);
   $('#again')?.addEventListener('click', () => start());
-  $('#other').onclick = () => {
-    input.value = '';
+  $('#retrim')?.addEventListener('click', () => {
     idle();
-    input.focus();
-  };
-  panel.querySelector('button')?.focus();
+    $('#more').open = true;
+    $('#start').focus();
+  });
+  $('#other').onclick = another;
+  (code === 'BAD_URL' ? input : panel.querySelector('button')).focus();
 }
 
 function countdown(error) {
-  const [title] = COPY[error.code];
-  let left = Math.min(Math.max(error.retryAfter ?? 60, 1), 3600);
-  const total = left;
+  const total = Math.min(Math.max(error.retryAfter ?? 60, 1), 3600);
+  const until = Date.now() + total * 1000;
   setState('wait', 'slow');
-  draw(`<h2>${title}</h2><p class="say">${esc(error.message)}</p><p class="clock" id="clock" aria-hidden="true"></p>
-    <p class="vh" id="clocktext"></p><div class="bar ink wait"><i id="fill"></i></div>
+  draw(`<h2>slow down a little.</h2><p class="say">${esc(error.message)}</p><p class="clock" id="clock" role="timer"></p>
+    <div class="bar ink wait"><i id="fill"></i></div>
     <div class="acts"><button type="button" class="linkish" id="cancel">never mind</button></div>`);
-  $('#cancel').onclick = idle;
+  $('#cancel').onclick = cancel;
   const tick = () => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    if (left <= 0) return idle();
     const m = Math.floor(left / 60);
     $('#clock').textContent = m ? `${m}:${String(left % 60).padStart(2, '0')}` : `${left} s`;
     $('#fill').style.width = `${100 * (1 - left / total)}%`;
-    if (left % 10 === 0 || left === total)
-      $('#clocktext').textContent = `you can try again in ${left} seconds.`;
-    if (left-- <= 0) {
-      stopTimer();
-      idle();
-    }
   };
   tick();
   timer = setInterval(tick, 1000);
 }
 
-function body(split) {
+function body() {
   const out = { url: firstUrl(input.value), mode: form.mode.value };
+  if (out.url) input.value = out.url;
   if ($('#start').value.trim()) out.start = $('#start').value.trim();
   if ($('#end').value.trim()) out.end = $('#end').value.trim();
-  if (split === false) out.split = false;
   return out;
 }
 
@@ -325,25 +342,27 @@ function prefetchLibav() {
   prefetchLibav.done = true;
 }
 
-async function start({ split } = {}) {
-  const request = body(split);
+async function start(request = body()) {
+  stopTimer();
+  job?.abort();
   if (!request.url) {
     return showError(new ApiError('BAD_URL', 'paste a whole link, starting with https.', 400));
   }
-  input.value = request.url;
-  job?.abort();
   $('.toast')?.remove(); // nothing may cover the turnstile widget
   const controller = (job = new AbortController());
+  job.url = request.url;
   // The check runs on page load, so a token is normally waiting and this screen never shows.
   if (!turnstileReady('download')) {
     setState('verifying', 'verify');
     draw(
-      `<h2><span class="spin" aria-hidden="true"></span>one sec.</h2><p class="meta">cloudflare is checking you're a person.</p>`
+      `<h2><span class="spin" aria-hidden="true"></span>one sec.</h2><p class="meta">cloudflare is checking you're a person.</p>
+      <div class="acts"><button type="button" class="linkish" id="cancel">cancel</button></div>`
     );
+    $('#cancel').onclick = cancel;
   }
   if (request.mode === 'auto' && !prefetchLibav.done) prefetchLibav();
   try {
-    request.turnstile = await turnstileToken('download');
+    request.turnstile = await turnstileToken('download', controller.signal);
     if (controller.signal.aborted) return;
     working(siteOf(request.url));
     const result = await api('/v1/download', {
@@ -353,7 +372,7 @@ async function start({ split } = {}) {
     });
     stopTimer();
     asleep.hidden = true;
-    await deliver(result, request);
+    await deliver(result, request, controller.signal);
   } catch (error) {
     if (error.name !== 'AbortError' && !controller.signal.aborted) showError(error);
   }
@@ -438,10 +457,10 @@ const savedLine = el => {
 const openLink = (url, text) =>
   `<a class="btn line small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
-async function deliver(result, request) {
+async function deliver(result, request, signal) {
   const site = siteOf(request.url);
-  if (result.merge) return merge(result, request);
-  if (result.files.length > 1) return picker(result, site);
+  if (result.merge) return merge(result, request, signal);
+  if (result.files.length > 1) return picker(result, site, signal);
   const file = result.files[0];
   const name = nameOf(file);
   setState('done', 'got-1');
@@ -453,6 +472,7 @@ async function deliver(result, request) {
     <button type="button" class="linkish" id="other">another link</button></div>
     <p class="note">${esc(result.note ?? LANE_NOTE[file.save ? 'worker' : result.lane](site))}</p>`);
   const saving = $('#saving');
+  const button = $('#save');
   let bytes;
   const run = () =>
     saveOne(file, result.lane, (got, total) => {
@@ -465,31 +485,24 @@ async function deliver(result, request) {
         return;
       }
       saving.textContent = 'this site blocks direct saving. open the file and save it there.';
-      $('#save').replaceWith(
+      button.replaceWith(
         Object.assign(document.createElement('span'), {
           innerHTML: openLink(file.url, `${icon('share')}open file`),
         })
       );
     });
-  $('#save').onclick = run;
-  $('#copy').onclick = async () => {
-    await navigator.clipboard.writeText(file.url);
-    $('#copy').lastChild.textContent = 'copied';
-  };
+  button.onclick = run;
+  $('#copy').onclick = () => copyTo($('#copy'), file.url);
   $('#share')?.addEventListener('click', () =>
     navigator.share({ url: file.url, title: name }).catch(() => {})
   );
-  $('#other').onclick = () => {
-    input.value = '';
-    idle();
-    input.focus();
-  };
+  $('#other').onclick = another;
   // A slow answer loses the click's user activation, and the browser would block the save.
   if (navigator.userActivation?.isActive ?? true) run();
-  else $('#save').focus();
+  else button.focus();
 }
 
-function picker(result, site) {
+function picker(result, site, signal) {
   setState('picker', 'think');
   const tiles = result.files
     .map((file, i) => {
@@ -504,7 +517,7 @@ function picker(result, site) {
         <span class="cap"><span>${i + 1}</span><span>${esc(nameOf(file).split('.').pop())}</span></span></label>`;
     })
     .join('');
-  draw(`<h2>${result.files.length} files in this one.</h2><p class="say">pick the ones you want. ${LANE_NOTE[result.files[0].save ? 'worker' : result.lane](site)}</p>
+  draw(`<h2>${result.files.length} files in this one.</h2><p class="say">pick the ones you want. ${esc(LANE_NOTE[result.files[0].save ? 'worker' : result.lane](site))}</p>
     <div class="grid" id="grid">${tiles}</div><p class="meta" id="saving"></p>
     <div class="acts"><button type="button" class="btn" id="some"></button>
     <button type="button" class="btn line small" id="all">${icon('download')}all ${result.files.length}</button>
@@ -520,20 +533,28 @@ function picker(result, site) {
     );
   }
   const boxes = [...panel.querySelectorAll('.tile input')];
+  let saving = false;
   const label = () => {
     const n = boxes.filter(box => box.checked).length;
     $('#some').innerHTML = `${icon('download')}save ${n} file${n === 1 ? '' : 's'}`;
-    $('#some').disabled = n === 0;
+    $('#some').disabled = saving || n === 0;
+    $('#all').disabled = saving;
+    $('#all').hidden = n === boxes.length;
   };
   boxes.forEach(box => (box.onchange = label));
   label();
   const saveMany = async picked => {
     const failed = [];
+    saving = true;
+    label();
     for (const [n, i] of picked.entries()) {
       $('#saving').textContent = `saving ${n + 1} of ${picked.length}`;
       if (!(await saveOne(result.files[i], result.lane))) failed.push(i);
       await new Promise(r => setTimeout(r, 700));
+      if (signal.aborted) return;
     }
+    saving = false;
+    label();
     pose(failed.length ? 'think' : 'done');
     if (failed.length < picked.length) {
       const n = picked.length - failed.length;
@@ -547,52 +568,51 @@ function picker(result, site) {
   $('#some').onclick = () =>
     saveMany(boxes.filter(box => box.checked).map(box => Number(box.value)));
   $('#all').onclick = () => saveMany(boxes.map(box => Number(box.value)));
-  $('#other').onclick = () => {
-    input.value = '';
-    idle();
-    input.focus();
-  };
+  $('#other').onclick = another;
 }
 
-async function merge(result, request) {
+async function merge(result, request, signal) {
   setState('working', 'filing-1');
   play('fetching');
-  draw(`<h2>two parts, joining them here.</h2><p class="meta" id="stage">getting the video and the audio</p>
-    <div class="bar ink"><i id="fill"></i></div><p class="note">this happens in your browser, nothing goes back to gronka.</p>`);
+  draw(`<h2>two parts, joining them here.</h2><p class="meta"><span id="stage">getting the parts</span><span id="count" aria-live="off"></span></p>
+    <div class="bar ink"><i id="fill"></i></div><p class="note">this happens in your browser, nothing goes back to gronka.</p>
+    <div class="acts"><button type="button" class="linkish" id="cancel">cancel</button></div>`);
+  $('#cancel').onclick = cancel;
   const sizes = result.files.map(file => file.size ?? 0);
   const got = result.files.map(() => 0);
   const total = sizes.reduce((a, b) => a + b, 0);
   const show = () => {
     const sum = got.reduce((a, b) => a + b, 0);
-    $('#stage').textContent = total
-      ? `getting the parts, ${mb(sum)} of ${mb(total)}`
-      : `getting the parts, ${mb(sum)}`;
+    $('#count').textContent = total ? `, ${mb(sum)} of ${mb(total)}` : `, ${mb(sum)}`;
     if (total) $('#fill').style.width = `${Math.min(88, (88 * sum) / total)}%`;
   };
   try {
     const blobs = await Promise.all(
       result.files.map((file, i) =>
-        fetchWithProgress(file.url, bytes => {
-          got[i] = bytes;
-          show();
-        })
+        fetchWithProgress(
+          file.url,
+          bytes => {
+            got[i] = bytes;
+            show();
+          },
+          signal
+        )
       )
     );
     $('#stage').textContent = 'joining video and audio';
+    $('#count').textContent = '';
     $('#fill').style.width = '94%';
     const { remux } = await import('/mux.js');
     const video = result.files.findIndex(file => file.kind === 'video');
     const v = video < 0 ? 0 : video;
     const out = await remux(blobs[v], blobs[1 - v], result.filename);
-    $('#fill').style.width = '100%';
+    if (signal.aborted) return;
     const name = result.filename || randomName('.mp4');
     deliverBlob(out, out.type === 'video/webm' ? name.replace(/\.\w+$/, '.webm') : name, request);
   } catch (error) {
+    if (signal.aborted) return;
     console.warn('browser merge failed', error);
-    draw(
-      `<h2>asking gronka to join them instead.</h2><p class="meta">your browser couldn't do it, so the server will.</p>`
-    );
-    start({ split: false });
+    start({ ...request, split: false });
   }
 }
 
@@ -609,11 +629,7 @@ function deliverBlob(blob, filename, request) {
     savedToast(filename, blob.size);
   };
   $('#save').onclick = keep;
-  $('#other').onclick = () => {
-    input.value = '';
-    idle();
-    input.focus();
-  };
+  $('#other').onclick = another;
   if (navigator.userActivation?.isActive ?? true) keep();
   else $('#save').focus();
 }
@@ -631,6 +647,9 @@ async function checkHealth() {
 
 form.addEventListener('submit', event => {
   event.preventDefault();
+  if (!input.value.trim()) return input.focus();
+  const busy = /working|verifying/.test(root.dataset.phase);
+  if (busy && job?.url === firstUrl(input.value)) return;
   start();
 });
 $('.mode').addEventListener(
@@ -716,11 +735,15 @@ if (!reduceMotion) {
   }, 140);
 }
 
-const params = new URLSearchParams(location.search);
-const prefill =
-  params.get('u') || (location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : '');
-if (prefill && firstUrl(prefill)) {
-  input.value = firstUrl(prefill);
+let hash = location.hash.slice(1);
+try {
+  hash = decodeURIComponent(hash);
+} catch {
+  // a stray % in it: take the hash as it is
+}
+const prefill = firstUrl(new URLSearchParams(location.search).get('u') || hash);
+if (prefill) {
+  input.value = prefill;
   history.replaceState(null, '', location.pathname);
   intent();
   start();

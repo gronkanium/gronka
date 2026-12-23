@@ -227,6 +227,7 @@ details[open] summary::after {
 .panel {
   margin-top: 18px;
   padding: 18px 20px 20px;
+  overflow-wrap: anywhere;
 }
 .panel::before {
   border-radius: 14px;
